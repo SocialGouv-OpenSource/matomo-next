@@ -1,0 +1,4 @@
+# esbuild comes with VitePress. Its install script is not needed: the platform binary is an
+# optional dependency.
+allowBuilds:
+  esbuild: false
