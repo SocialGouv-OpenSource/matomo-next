@@ -1,14 +1,29 @@
 name: ci
 
+# Checks every push and pull request. Also releases, only when started by hand from `master`:
+#   gh workflow run ci.yml --ref master -f release=publish   (or release=dry-run)
+#
+# semantic-release reads the commits since the last tag; when they warrant a version it commits the
+# bump, tags `v<version>`, creates the GitHub release and publishes to npm.
+#
+# There is no npm token: npm trusts this repository and this file name through OIDC. Renaming this
+# file means updating the trusted publisher on npmjs.com.
 on:
   push:
     branches: [master]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Release after the checks (dry-run checks the access and shows the next version)
+        type: choice
+        options: ["no", dry-run, publish]
+        default: "no"
 
+# Never cancel a run started by hand: a release killed midway can leave a tag without a package.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
@@ -49,3 +64,49 @@ jobs:
 
       - name: Check the package
         run: pnpm check:package
+
+  release:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.release != 'no'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # release commit, tag and GitHub release
+      issues: write # comments on released issues and pull requests
+      pull-requests: write
+      id-token: write # npm trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0 # semantic-release needs the full history and the tags
+          persist-credentials: true # to push the tag
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Ensure npm supports trusted publishing (>= 11.5.1)
+        run: |
+          npm install -g npm@latest
+          npm --version
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Stop if master moved during the checks
+        run: |
+          head="$(git ls-remote origin refs/heads/master | cut -f1)"
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::master moved from $GITHUB_SHA to ${head:-unknown}; nothing was published. Run this workflow again."
+            exit 1
+          fi
+
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm release ${{ inputs.release == 'dry-run' && '--dry-run' || '' }}
