@@ -1,3 +1,17 @@
+# [1.15.0](https://github.com/SocialGouv-OpenSource/matomo-next/compare/v1.14.2...v1.15.0) (2026-12-16)
+
+### Bug Fixes
+
+* **release:** publish from the new repository with a signed release commit ([65fed77](https://github.com/SocialGouv-OpenSource/matomo-next/commit/65fed77cf498e8529a5d54c5d889930a5d5cd5d2)), references [#1](https://github.com/SocialGouv-OpenSource/matomo-next/issues/1)
+* **server-proxy:** keep the sub-path, query, opt-out and build names ([6424f49](https://github.com/SocialGouv-OpenSource/matomo-next/commit/6424f493b1246cd311376fcd7c374c616ae5acde)), closes [#3](https://github.com/SocialGouv-OpenSource/matomo-next/issues/3)
+* **server-proxy:** only request the configured Matomo host ([46f43d6](https://github.com/SocialGouv-OpenSource/matomo-next/commit/46f43d6cc3f6a29b85b4971be7d95e2da019f92b))
+* **tracking:** respect exclusions on landing, match search routes exactly ([0862b6b](https://github.com/SocialGouv-OpenSource/matomo-next/commit/0862b6b565122c6ea2e3d56ef0a91901b87199a8)), closes [#4](https://github.com/SocialGouv-OpenSource/matomo-next/issues/4)
+* **trusted-types:** share one policy between every injected script ([30fffc7](https://github.com/SocialGouv-OpenSource/matomo-next/commit/30fffc758cb82e385ccdd8b8f6465f87f0faa8f2)), closes [#5](https://github.com/SocialGouv-OpenSource/matomo-next/issues/5)
+
+### Features
+
+* ship ESM and CommonJS builds, update the toolchain ([0aac377](https://github.com/SocialGouv-OpenSource/matomo-next/commit/0aac3773d2972f404a2ea82177d2e785d98843a0)), closes [#2](https://github.com/SocialGouv-OpenSource/matomo-next/issues/2)
+
 ## [1.14.2](https://github.com/SocialGouv/matomo-next/compare/v1.14.1...v1.14.2) (2026-07-24)
 
 

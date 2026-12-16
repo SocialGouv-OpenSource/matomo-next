@@ -14,7 +14,7 @@
     "ab-testing",
     "tag-manager"
   ],
-  "version": "1.14.2",
+  "version": "1.15.0",
   "author": "Fabrique numérique des Ministères Sociaux <dsi-incubateur@sg.social.gouv.fr> (https://www.fabrique.social.gouv.fr)",
   "repository": {
     "type": "git",
