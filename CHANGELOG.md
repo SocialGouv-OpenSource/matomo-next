@@ -1,3 +1,9 @@
+## [1.15.1](https://github.com/SocialGouv-OpenSource/matomo-next/compare/v1.15.0...v1.15.1) (2026-12-16)
+
+### Bug Fixes
+
+* **heatmap:** make addConfig reach the plugin ([da2a8dd](https://github.com/SocialGouv-OpenSource/matomo-next/commit/da2a8dd9e2e7898050e660a60d13327e494ca992)), closes [#8](https://github.com/SocialGouv-OpenSource/matomo-next/issues/8)
+
 # [1.15.0](https://github.com/SocialGouv-OpenSource/matomo-next/compare/v1.14.2...v1.15.0) (2026-12-16)
 
 ### Bug Fixes
