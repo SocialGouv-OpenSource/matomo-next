@@ -146,6 +146,7 @@ export const trackPagesRouter = (settings: InitSettings): void => {
       nonce,
       onScriptLoadingError,
       debug,
+      trustedPolicyName,
     );
   }
 

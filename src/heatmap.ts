@@ -1,6 +1,6 @@
-import type { HeatmapConfig } from "./types";
+import type { HeatmapConfig, HTMLTrustedScriptElement } from "./types";
 import { push } from "./tracker";
-import { safePush } from "./utils";
+import { createSanitizer, safePush } from "./utils";
 
 /**
  * Load and configure Heatmap & Session Recording plugin
@@ -9,6 +9,7 @@ import { safePush } from "./utils";
  * @param nonce - Optional nonce for CSP
  * @param onScriptLoadingError - Optional callback for script loading errors
  * @param debug - Enable debug logging
+ * @param trustedPolicyName - Trusted Types policy used for the script URL
  */
 export const loadHeatmapSessionRecording = (
   url: string,
@@ -16,9 +17,11 @@ export const loadHeatmapSessionRecording = (
   nonce?: string,
   onScriptLoadingError?: () => void,
   debug = false,
+  trustedPolicyName = "matomo-next",
 ): void => {
-  const script = document.createElement("script");
-  script.src = `${url}/plugins/HeatmapSessionRecording/tracker.min.js`;
+  const script: HTMLTrustedScriptElement = document.createElement("script");
+  const src = `${url}/plugins/HeatmapSessionRecording/tracker.min.js`;
+  script.src = createSanitizer(trustedPolicyName).createScriptURL?.(src) ?? src;
   script.async = true;
 
   if (nonce) {

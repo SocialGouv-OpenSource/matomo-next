@@ -53,16 +53,22 @@ export const trustedPolicyHooks: TrustedTypePolicyOptions = {
   createScriptURL: (s) => s,
 };
 
+const trustedPolicies = new Map<string, TrustedTypePolicy>();
+
 /**
- * Create and configure a Trusted Types policy sanitizer
+ * Get the Trusted Types policy for this name, created on first use: browsers
+ * refuse to create the same policy twice.
  */
 export const createSanitizer = (
   trustedPolicyName: string,
 ): TrustedTypePolicy | TrustedTypePolicyOptions => {
-  return (
-    window.trustedTypes?.createPolicy(trustedPolicyName, trustedPolicyHooks) ??
-    trustedPolicyHooks
-  );
+  if (!window.trustedTypes) return trustedPolicyHooks;
+
+  const policy =
+    trustedPolicies.get(trustedPolicyName) ??
+    window.trustedTypes.createPolicy(trustedPolicyName, trustedPolicyHooks);
+  trustedPolicies.set(trustedPolicyName, policy);
+  return policy;
 };
 
 /**
