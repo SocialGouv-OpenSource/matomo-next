@@ -5,7 +5,7 @@ export let mockRouteChangeComplete: RouteChangeFunction;
 export let mockRouteChangeStart: RouteChangeFunction;
 
 /**
- * Helper to set window.location.pathname in jsdom 26+ (Jest 30+).
+ * Helper to set window.location.pathname in jsdom 26+.
  * Direct assignment (`window.location.pathname = "..."`) triggers
  * "not implemented: navigation" in jsdom 26. Using history.pushState
  * updates the URL without triggering navigation.
@@ -14,9 +14,9 @@ export function setLocationPathname(pathname: string): void {
   window.history.pushState({}, "", pathname);
 }
 
-jest.mock("next/router", () => {
+vi.mock("next/router.js", () => {
   const query = {} as AnyObject;
-  return {
+  const router = {
     events: {
       emit: (_event: string, route: string) => {
         if (/\?/.exec(route) !== null) {
@@ -38,7 +38,7 @@ jest.mock("next/router", () => {
         } else {
           mockRouteChangeComplete(route);
         }
-        jest.fn();
+        vi.fn();
       },
       on: (_event: string, cb: RouteChangeFunction) => {
         if (_event === "routeChangeStart") {
@@ -50,9 +50,10 @@ jest.mock("next/router", () => {
     },
     query,
   };
+  return { default: router };
 });
 
-// jsdom 26+ (Jest 30+) starts at "http://localhost/" with pathname "/"
+// jsdom 26+ starts at "http://localhost/" with pathname "/"
 // No need to redefine window.location — it's already correct.
 
 // Setup before each test

@@ -2,13 +2,13 @@ import { sendEvent } from "../events";
 import { push } from "../tracker";
 
 // Mock the tracker module
-jest.mock("../tracker", () => ({
-  push: jest.fn(),
+vi.mock("../tracker", () => ({
+  push: vi.fn(),
 }));
 
 describe("sendEvent", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("should send basic event with category and action", () => {

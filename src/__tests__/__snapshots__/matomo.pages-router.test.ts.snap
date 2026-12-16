@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`excludeUrlsPatterns should exclude initial page tracking 1`] = `
+exports[`excludeUrlsPatterns > should exclude initial page tracking 1`] = `
 [
   [
     "enableLinkTracking",
@@ -16,7 +16,7 @@ exports[`excludeUrlsPatterns should exclude initial page tracking 1`] = `
 ]
 `;
 
-exports[`excludeUrlsPatterns should excluded login.php and token variables 1`] = `
+exports[`excludeUrlsPatterns > should excluded login.php and token variables 1`] = `
 [
   [
     "trackPageView",
@@ -54,7 +54,7 @@ exports[`excludeUrlsPatterns should excluded login.php and token variables 1`] =
 ]
 `;
 
-exports[`excludeUrlsPatterns should track initial page if not excluded 1`] = `
+exports[`excludeUrlsPatterns > should track initial page if not excluded 1`] = `
 [
   [
     "trackPageView",
@@ -73,7 +73,7 @@ exports[`excludeUrlsPatterns should track initial page if not excluded 1`] = `
 ]
 `;
 
-exports[`router.routeChangeComplete event should track route as search in /recherche 1`] = `
+exports[`router.routeChangeComplete event > should track route as search in /recherche 1`] = `
 [
   [
     "setDocumentTitle",
@@ -86,7 +86,7 @@ exports[`router.routeChangeComplete event should track route as search in /reche
 ]
 `;
 
-exports[`router.routeChangeComplete event should track route as search in /search 1`] = `
+exports[`router.routeChangeComplete event > should track route as search in /search 1`] = `
 [
   [
     "setDocumentTitle",
@@ -99,7 +99,7 @@ exports[`router.routeChangeComplete event should track route as search in /searc
 ]
 `;
 
-exports[`router.routeChangeComplete event should trackPageView with correct title on route change 1`] = `
+exports[`router.routeChangeComplete event > should trackPageView with correct title on route change 1`] = `
 [
   [
     "setDocumentTitle",
@@ -111,7 +111,7 @@ exports[`router.routeChangeComplete event should trackPageView with correct titl
 ]
 `;
 
-exports[`router.routeChangeComplete event should use previousPath as referer on consecutive route change 1`] = `
+exports[`router.routeChangeComplete event > should use previousPath as referer on consecutive route change 1`] = `
 [
   [
     "setDocumentTitle",

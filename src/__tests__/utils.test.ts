@@ -1,10 +1,11 @@
+import type { MockInstance } from "vitest";
 import { safePush } from "../utils";
 
 describe("safePush", () => {
-  let consoleWarnSpy: jest.SpyInstance;
+  let consoleWarnSpy: MockInstance;
 
   beforeEach(() => {
-    consoleWarnSpy = jest
+    consoleWarnSpy = vi
       .spyOn(console, "warn")
       .mockImplementation(() => undefined);
   });
@@ -14,7 +15,7 @@ describe("safePush", () => {
   });
 
   it("should successfully push command when pushFn works", () => {
-    const mockPushFn = jest.fn();
+    const mockPushFn = vi.fn();
     const command = ["trackPageView"] as const;
 
     safePush(mockPushFn, command);
@@ -24,7 +25,7 @@ describe("safePush", () => {
   });
 
   it("should handle errors silently when debug is false", () => {
-    const mockPushFn = jest.fn(() => {
+    const mockPushFn = vi.fn(() => {
       throw new Error("Method not found");
     });
     const command = ["HeatmapSessionRecording.setKeystrokes", "false"] as const;
@@ -36,7 +37,7 @@ describe("safePush", () => {
   });
 
   it("should log warning when debug is true and error occurs", () => {
-    const mockPushFn = jest.fn(() => {
+    const mockPushFn = vi.fn(() => {
       throw new Error("Method not found");
     });
     const command = ["HeatmapSessionRecording.setKeystrokes", "false"] as const;
@@ -51,7 +52,7 @@ describe("safePush", () => {
   });
 
   it("should handle complex commands", () => {
-    const mockPushFn = jest.fn();
+    const mockPushFn = vi.fn();
     const command = [
       "HeatmapSessionRecording.setCaptureVisibleContentOnly",
       "true",
@@ -63,7 +64,7 @@ describe("safePush", () => {
   });
 
   it("should not throw error even when pushFn throws", () => {
-    const mockPushFn = jest.fn(() => {
+    const mockPushFn = vi.fn(() => {
       throw new Error("Critical error");
     });
     const command = ["trackPageView"] as const;

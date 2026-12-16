@@ -1,5 +1,5 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
 
 import { createMatomoProxyHandler } from "../server-proxy";
@@ -47,7 +47,7 @@ describe("createMatomoProxyHandler", () => {
       status: 200,
       headers: { "content-type": "application/javascript" },
     });
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(mockResponse);
 
@@ -71,7 +71,7 @@ describe("createMatomoProxyHandler", () => {
       status: 200,
       headers: { "content-type": "application/javascript" },
     });
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(mockResponse);
 
@@ -92,7 +92,7 @@ describe("createMatomoProxyHandler", () => {
 
   it("should map the build-time opaque tracking endpoint to upstream matomo.php", async () => {
     const mockResponse = new Response(null, { status: 204 });
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(mockResponse);
 
@@ -118,7 +118,7 @@ describe("createMatomoProxyHandler", () => {
 
   it("should forward POST requests with body", async () => {
     const mockResponse = new Response(null, { status: 204 });
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(mockResponse);
 
@@ -143,7 +143,7 @@ describe("createMatomoProxyHandler", () => {
 
   it("should forward query parameters", async () => {
     const mockResponse = new Response("", { status: 200 });
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(mockResponse);
 
@@ -164,7 +164,7 @@ describe("createMatomoProxyHandler", () => {
 
   it("should forward user-agent and accept-language headers", async () => {
     const mockResponse = new Response("", { status: 200 });
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(mockResponse);
 
@@ -189,7 +189,7 @@ describe("createMatomoProxyHandler", () => {
 
   it("should forward x-forwarded-for header for geolocation", async () => {
     const mockResponse = new Response("", { status: 200 });
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(mockResponse);
 
@@ -209,7 +209,7 @@ describe("createMatomoProxyHandler", () => {
   });
 
   it("should handle proxy errors gracefully", async () => {
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockRejectedValue(new Error("Network error"));
 
@@ -226,7 +226,7 @@ describe("createMatomoProxyHandler", () => {
 
   it("should handle nested paths (e.g. plugins/HeatmapSessionRecording)", async () => {
     const mockResponse = new Response("/* plugin */", { status: 200 });
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(mockResponse);
 
@@ -250,7 +250,7 @@ describe("createMatomoProxyHandler", () => {
 
   it("should work with sync params (Next.js 13/14 style)", async () => {
     const mockResponse = new Response("ok", { status: 200 });
-    const fetchSpy = jest
+    const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(mockResponse);
 

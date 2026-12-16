@@ -269,9 +269,7 @@ export default withMatomoProxy({
 import { withMatomoProxy } from "@socialgouv/matomo-next";
 import withBundleAnalyzer from "@next/bundle-analyzer";
 
-const nextConfig = {
-  /* ... */
-};
+const nextConfig = {/* ... */};
 
 export default withMatomoProxy({
   matomoUrl: "https://analytics.example.com",

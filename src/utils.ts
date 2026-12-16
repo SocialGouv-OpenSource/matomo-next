@@ -29,7 +29,9 @@ export const trustedPolicyHooks: TrustedTypePolicyOptions = {
 /**
  * Create and configure a Trusted Types policy sanitizer
  */
-export const createSanitizer = (trustedPolicyName: string) => {
+export const createSanitizer = (
+  trustedPolicyName: string,
+): TrustedTypePolicy | TrustedTypePolicyOptions => {
   return (
     window.trustedTypes?.createPolicy(trustedPolicyName, trustedPolicyHooks) ??
     trustedPolicyHooks

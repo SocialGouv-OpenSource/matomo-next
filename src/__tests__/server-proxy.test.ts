@@ -120,7 +120,7 @@ describe("withMatomoProxy", () => {
   });
 
   it("should warn when a handlerPath segment starts with an underscore", () => {
-    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     withMatomoProxy({
       matomoUrl: MATOMO_URL,
@@ -134,7 +134,7 @@ describe("withMatomoProxy", () => {
   });
 
   it("should not warn for the default handlerPath", () => {
-    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     withMatomoProxy({ matomoUrl: MATOMO_URL })({} as any);
 

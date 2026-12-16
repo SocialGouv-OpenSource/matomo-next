@@ -1,4 +1,4 @@
-import { default as Router } from "next/router";
+import { default as Router } from "next/router.js";
 import { trackPagesRouter, push } from "..";
 
 type RouteChangeFunction = (route: string) => void;
@@ -10,7 +10,7 @@ let mockRouteChangeStart: RouteChangeFunction;
 type AnyObject = Record<string, string>;
 
 /**
- * Helper to set window.location.pathname in jsdom 26+ (Jest 30+).
+ * Helper to set window.location.pathname in jsdom 26+.
  * Direct assignment triggers "not implemented: navigation" in jsdom 26.
  * Using history.pushState updates the URL without triggering navigation.
  */
@@ -18,9 +18,9 @@ function setLocationPathname(pathname: string): void {
   window.history.pushState({}, "", pathname);
 }
 
-jest.mock("next/router", () => {
+vi.mock("next/router.js", () => {
   const query = {} as AnyObject;
-  return {
+  const router = {
     events: {
       emit: (_event: string, route: string) => {
         if (/\?/.exec(route) !== null) {
@@ -43,7 +43,7 @@ jest.mock("next/router", () => {
         } else {
           mockRouteChangeComplete(route);
         }
-        jest.fn();
+        vi.fn();
       },
       on: (_event: string, cb: RouteChangeFunction) => {
         if (_event === "routeChangeStart") {
@@ -55,9 +55,10 @@ jest.mock("next/router", () => {
     },
     query,
   };
+  return { default: router };
 });
 
-// jsdom 26+ (Jest 30+) starts at "http://localhost/" with pathname "/"
+// jsdom 26+ starts at "http://localhost/" with pathname "/"
 // No need to redefine window.location.
 
 beforeEach(() => {
@@ -288,11 +289,11 @@ describe("cleanUrl parameter in Pages Router", () => {
     if (!document.head.querySelector("script")) {
       document.head.appendChild(document.createElement("script"));
     }
-    jest.resetModules();
+    vi.resetModules();
   });
 
   test("should clean URL by default (cleanUrl=true) - remove query params and hash", async () => {
-    const { trackPagesRouter } = require("../index");
+    const { trackPagesRouter } = await import("../index");
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: true });
     window._paq = [];
 
@@ -314,7 +315,7 @@ describe("cleanUrl parameter in Pages Router", () => {
   });
 
   test("should keep query params and hash when cleanUrl=false", async () => {
-    const { trackPagesRouter } = require("../index");
+    const { trackPagesRouter } = await import("../index");
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: false });
     window._paq = [];
 
@@ -336,7 +337,7 @@ describe("cleanUrl parameter in Pages Router", () => {
   });
 
   test("should clean consecutive URLs when cleanUrl=true", async () => {
-    const { trackPagesRouter } = require("../index");
+    const { trackPagesRouter } = await import("../index");
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: true });
     window._paq = [];
 
@@ -361,7 +362,7 @@ describe("cleanUrl parameter in Pages Router", () => {
   });
 
   test("should keep query params in consecutive URLs when cleanUrl=false", async () => {
-    const { trackPagesRouter } = require("../index");
+    const { trackPagesRouter } = await import("../index");
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: false });
     window._paq = [];
 
@@ -383,7 +384,7 @@ describe("cleanUrl parameter in Pages Router", () => {
   });
 
   test("should handle hash-only URLs correctly when cleanUrl=true", async () => {
-    const { trackPagesRouter } = require("../index");
+    const { trackPagesRouter } = await import("../index");
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: true });
     window._paq = [];
 
@@ -402,7 +403,7 @@ describe("cleanUrl parameter in Pages Router", () => {
   });
 
   test("should keep hash when cleanUrl=false", async () => {
-    const { trackPagesRouter } = require("../index");
+    const { trackPagesRouter } = await import("../index");
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: false });
     window._paq = [];
 
@@ -421,7 +422,7 @@ describe("cleanUrl parameter in Pages Router", () => {
   });
 
   test("should handle complex URLs with query and hash when cleanUrl=true", async () => {
-    const { trackPagesRouter } = require("../index");
+    const { trackPagesRouter } = await import("../index");
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: true });
     window._paq = [];
 
@@ -440,7 +441,7 @@ describe("cleanUrl parameter in Pages Router", () => {
   });
 
   test("should keep query params for search routes with cleanUrl=true", async () => {
-    const { trackPagesRouter } = require("../index");
+    const { trackPagesRouter } = await import("../index");
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: true });
     window._paq = [];
 
@@ -465,7 +466,7 @@ describe("cleanUrl parameter in Pages Router", () => {
   });
 
   test("should keep query params for /recherche route with cleanUrl=true", async () => {
-    const { trackPagesRouter } = require("../index");
+    const { trackPagesRouter } = await import("../index");
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: true });
     window._paq = [];
 
@@ -484,7 +485,7 @@ describe("cleanUrl parameter in Pages Router", () => {
   });
 
   test("should clean non-search routes but keep search routes with cleanUrl=true", async () => {
-    const { trackPagesRouter } = require("../index");
+    const { trackPagesRouter } = await import("../index");
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: true });
     window._paq = [];
 
@@ -505,8 +506,8 @@ describe("cleanUrl parameter in Pages Router", () => {
     });
   });
 
-  test("should clean the initial pageview URL when cleanUrl=true", () => {
-    const { trackPagesRouter } = require("../index");
+  test("should clean the initial pageview URL when cleanUrl=true", async () => {
+    const { trackPagesRouter } = await import("../index");
     window.history.pushState({}, "", "/products?id=123&ref=home#reviews");
 
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: true });
@@ -522,8 +523,8 @@ describe("cleanUrl parameter in Pages Router", () => {
     );
   });
 
-  test("should not set a cleaned custom URL on the initial pageview when cleanUrl=false", () => {
-    const { trackPagesRouter } = require("../index");
+  test("should not set a cleaned custom URL on the initial pageview when cleanUrl=false", async () => {
+    const { trackPagesRouter } = await import("../index");
     window.history.pushState({}, "", "/products?id=123");
 
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: false });
@@ -534,8 +535,8 @@ describe("cleanUrl parameter in Pages Router", () => {
     expect(window._paq).toEqual(expect.arrayContaining([["trackPageView"]]));
   });
 
-  test("should keep query params on the initial pageview for search routes when cleanUrl=true", () => {
-    const { trackPagesRouter } = require("../index");
+  test("should keep query params on the initial pageview for search routes when cleanUrl=true", async () => {
+    const { trackPagesRouter } = await import("../index");
     window.history.pushState({}, "", "/search?q=test&page=2");
 
     trackPagesRouter({ siteId: "42", url: "YO", cleanUrl: true });

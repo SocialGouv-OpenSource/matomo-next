@@ -8,7 +8,7 @@ import type { PushArgs } from "../types";
 
 /** Collect everything pushed via _paq so we can inspect it */
 function collectPaqCalls(): unknown[][] {
-  return (window._paq as unknown[][]) ?? [];
+  return (window._paq as unknown as unknown[][]) ?? [];
 }
 
 // ---------------------------------------------------------------------------
@@ -246,7 +246,7 @@ describe("initABTesting", () => {
   });
 
   it("should use custom trigger when provided", () => {
-    const customTrigger = jest.fn(() => false);
+    const customTrigger = vi.fn(() => false);
 
     initABTesting({
       enabled: true,
@@ -333,14 +333,14 @@ describe("abTests config option (first-class integration)", () => {
   beforeEach(() => {
     window._paq = [] as PushArgs[];
     delete window.__MATOMO_AB_TEST__;
-    jest.resetModules();
+    vi.resetModules();
     if (!document.head.querySelector("script")) {
       document.head.appendChild(document.createElement("script"));
     }
   });
 
-  it("should auto-init A/B testing when abTests is passed to trackAppRouter", () => {
-    const { trackAppRouter } = require("../index");
+  it("should auto-init A/B testing when abTests is passed to trackAppRouter", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({
@@ -373,8 +373,8 @@ describe("abTests config option (first-class integration)", () => {
     });
   });
 
-  it("should auto-init A/B testing when abTests is passed to trackPagesRouter", () => {
-    const { trackPagesRouter } = require("../index");
+  it("should auto-init A/B testing when abTests is passed to trackPagesRouter", async () => {
+    const { trackPagesRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackPagesRouter({
@@ -399,8 +399,8 @@ describe("abTests config option (first-class integration)", () => {
     expect(config.percentage).toBe(50);
   });
 
-  it("should not init A/B testing when abTests is empty", () => {
-    const { trackAppRouter } = require("../index");
+  it("should not init A/B testing when abTests is empty", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({
@@ -416,8 +416,8 @@ describe("abTests config option (first-class integration)", () => {
     expect(window.__MATOMO_AB_TEST__).toBeUndefined();
   });
 
-  it("should not init A/B testing when abTests is undefined", () => {
-    const { trackAppRouter } = require("../index");
+  it("should not init A/B testing when abTests is undefined", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({
@@ -431,8 +431,8 @@ describe("abTests config option (first-class integration)", () => {
     expect(abCalls).toHaveLength(0);
   });
 
-  it("should register multiple tests via abTests config", () => {
-    const { trackAppRouter } = require("../index");
+  it("should register multiple tests via abTests config", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({
@@ -462,8 +462,8 @@ describe("abTests config option (first-class integration)", () => {
     expect((abCalls[1][1] as Record<string, unknown>).name).toBe("pricing-cta");
   });
 
-  it("should respect excludeUrlsPatterns for A/B testing in trackAppRouter", () => {
-    const { trackAppRouter } = require("../index");
+  it("should respect excludeUrlsPatterns for A/B testing in trackAppRouter", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({

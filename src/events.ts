@@ -51,7 +51,7 @@ function isPropsWithValue(props: Props): props is PropsWithValue {
  * // Event with name and value
  * sendEvent({ category: "purchase", action: "buy", name: "product-123", value: 99 });
  */
-export function sendEvent(props: Props) {
+export function sendEvent(props: Props): void {
   if (isPropsWithValue(props)) {
     push([
       MatomoBaseEvent.TRACK_EVENT,

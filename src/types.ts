@@ -227,9 +227,7 @@ export type HeatmapSessionRecordingCommand =
   | readonly ["HeatmapSessionRecording::enable"];
 
 export type MatomoKnownCommand =
-  | MatomoTrackEventCommand
-  | MatomoCoreCommand
-  | HeatmapSessionRecordingCommand;
+  MatomoTrackEventCommand | MatomoCoreCommand | HeatmapSessionRecordingCommand;
 
 export type MatomoKnownCommandName = MatomoKnownCommand[0];
 
@@ -253,9 +251,7 @@ export type MatomoCustomCommand = readonly [
 export type MatomoCallbackCommand = readonly [(...args: any[]) => unknown];
 
 export type PushArgs =
-  | MatomoKnownCommand
-  | MatomoCustomCommand
-  | MatomoCallbackCommand;
+  MatomoKnownCommand | MatomoCustomCommand | MatomoCallbackCommand;
 
 export interface MatomoState {
   isInitialPageview: boolean;

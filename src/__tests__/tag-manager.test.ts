@@ -128,7 +128,7 @@ describe("initTagManager", () => {
   });
 
   it("should call onScriptLoadingError when the script fails to load", () => {
-    const onScriptLoadingError = jest.fn();
+    const onScriptLoadingError = vi.fn();
 
     initTagManager({
       url: "https://analytics.example.com",
@@ -181,7 +181,7 @@ describe("initTagManager", () => {
   });
 
   it("should be a no-op without url, proxy or containerUrl", () => {
-    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     initTagManager({ containerId: "aBcDeF12", debug: true });
 
@@ -192,7 +192,7 @@ describe("initTagManager", () => {
   });
 
   it("should be a no-op without containerId or containerUrl", () => {
-    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     initTagManager({ url: "https://analytics.example.com", debug: true });
 

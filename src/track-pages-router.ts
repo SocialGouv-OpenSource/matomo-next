@@ -1,4 +1,5 @@
-import { default as Router } from "next/router";
+// The `.js` extension is required by native Node.js ESM: `next` has no `exports` map.
+import Router from "next/router.js";
 import type { InitSettings } from "./types";
 import { matchesAnyPattern, createSanitizer, cleanUrlPath } from "./utils";
 import { getProxyPath, getProxyUrl } from "./server-proxy";

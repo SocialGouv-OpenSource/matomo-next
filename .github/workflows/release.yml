@@ -55,6 +55,7 @@ jobs:
           pnpm typecheck
           pnpm test
           pnpm build
+          pnpm check:package
 
       - name: Stop if master moved during the checks
         run: |

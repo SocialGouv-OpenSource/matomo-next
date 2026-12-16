@@ -89,8 +89,7 @@ function generateOpaqueHex(bytesLength: number): string {
 
   // Prefer Web Crypto (available in modern browsers and in Node 18+)
   const webCrypto = (globalThis as any).crypto as
-    | { getRandomValues?: (array: Uint8Array) => Uint8Array }
-    | undefined;
+    { getRandomValues?: (array: Uint8Array) => Uint8Array } | undefined;
   if (webCrypto?.getRandomValues) {
     webCrypto.getRandomValues(bytes);
   } else {
@@ -254,6 +253,11 @@ export function withMatomoProxy(options: MatomoProxyOptions) {
 // createMatomoProxyHandler – API route handler factory
 // ---------------------------------------------------------------------------
 
+type RouteHandler = (
+  request: Request,
+  context: { params: Promise<{ path?: string[] }> | { path?: string[] } },
+) => Promise<Response>;
+
 /**
  * Creates Next.js App Router route handlers (GET & POST) that proxy
  * requests to your Matomo instance.
@@ -270,11 +274,11 @@ export function withMatomoProxy(options: MatomoProxyOptions) {
  * export const { GET, POST } = createMatomoProxyHandler();
  * ```
  */
-export function createMatomoProxyHandler() {
-  async function handler(
-    request: Request,
-    context: { params: Promise<{ path?: string[] }> | { path?: string[] } },
-  ): Promise<Response> {
+export function createMatomoProxyHandler(): {
+  GET: RouteHandler;
+  POST: RouteHandler;
+} {
+  const handler: RouteHandler = async (request, context) => {
     const target = process.env.MATOMO_PROXY_TARGET;
 
     if (!target) {
@@ -375,7 +379,7 @@ export function createMatomoProxyHandler() {
     } catch {
       return new Response("Proxy error", { status: 502 });
     }
-  }
+  };
 
   return {
     GET: handler,

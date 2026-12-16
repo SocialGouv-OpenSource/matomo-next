@@ -127,12 +127,7 @@ export function initABTesting({
   if (!paq) return;
 
   // Check URL exclusions
-  if (
-    !pathname ||
-    (excludeUrlsPatterns &&
-      excludeUrlsPatterns.length > 0 &&
-      excludeUrlsPatterns.some((p) => p.test(pathname)))
-  ) {
+  if (!pathname || excludeUrlsPatterns?.some((p) => p.test(pathname))) {
     return;
   }
 

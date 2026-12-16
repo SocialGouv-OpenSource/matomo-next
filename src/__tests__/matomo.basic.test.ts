@@ -15,8 +15,6 @@ describe("Basic Matomo functionality", () => {
 
     it("should NOT create events when url is not provided", () => {
       document.head.appendChild(document.createElement("script"));
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-expect-error
       initPagesRouter({ siteId: "42" });
       expect(global._paq).toMatchSnapshot();
     });

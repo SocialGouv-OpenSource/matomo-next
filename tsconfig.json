@@ -1,20 +1,18 @@
 {
   "compilerOptions": {
     "target": "ES2020",
-    "module": "commonjs",
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
-    "outDir": "./lib",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node", "trusted-types", "vitest/globals"],
     "strict": true,
-    "strictNullChecks": true,
-    "moduleResolution": "node",
+    "noEmit": true,
+    "declaration": true,
+    "isolatedDeclarations": true,
     "esModuleInterop": true,
+    "isolatedModules": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
-    "isolatedModules": true
+    "forceConsistentCasingInFileNames": true
   },
-  "include": ["src/**/*.ts", "custom.d.ts"],
-  "exclude": ["node_modules", "lib", "src/__tests__"]
+  "include": ["src", "custom.d.ts"]
 }

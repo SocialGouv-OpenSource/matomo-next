@@ -6,7 +6,7 @@ declare global {
   }
 
   // Node 24+ uses globalThis instead of NodeJS.Global
-  // eslint-disable-next-line no-var
+  // oxlint-disable-next-line no-var
   var _paq: PushArgs[] | null | undefined;
 }
 

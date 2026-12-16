@@ -3,11 +3,11 @@ import "./test-setup";
 describe("App Router functionality", () => {
   beforeEach(() => {
     global._paq = [];
-    jest.resetModules();
+    vi.resetModules();
   });
 
-  test("should track initial pageview when pathname is provided (first call)", () => {
-    const { trackAppRouter } = require("../index");
+  test("should track initial pageview when pathname is provided (first call)", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({ pathname: "/home", siteId: "42", url: "https://YO" });
@@ -22,8 +22,8 @@ describe("App Router functionality", () => {
     );
   });
 
-  test("should track subsequent pageviews with setCustomUrl", () => {
-    const { trackAppRouter } = require("../index");
+  test("should track subsequent pageviews with setCustomUrl", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({ pathname: "/home", siteId: "42", url: "https://YO" });
@@ -34,8 +34,8 @@ describe("App Router functionality", () => {
     );
   });
 
-  test("should not track again if pathname hasn't changed", () => {
-    const { trackAppRouter } = require("../index");
+  test("should not track again if pathname hasn't changed", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({ pathname: "/home", siteId: "42", url: "https://YO" });
@@ -46,8 +46,8 @@ describe("App Router functionality", () => {
     expect(window._paq?.length).toBe(initialLength);
   });
 
-  test("should track URL with search params on initial pageview", () => {
-    const { trackAppRouter } = require("../index");
+  test("should track URL with search params on initial pageview", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     const searchParams = new URLSearchParams("q=test&page=1");
@@ -66,8 +66,8 @@ describe("App Router functionality", () => {
     );
   });
 
-  test("should track different URLs when search params change", (done) => {
-    const { trackAppRouter } = require("../index");
+  test("should track different URLs when search params change", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({
@@ -86,20 +86,18 @@ describe("App Router functionality", () => {
       url: "https://YO",
     });
 
-    setTimeout(() => {
-      expect(window._paq?.length).toBeGreaterThan(initialLength);
-      expect(window._paq).toEqual(
-        expect.arrayContaining([["setCustomUrl", "/search?q=other"]]),
-      );
-      expect(window._paq).toEqual(
-        expect.arrayContaining([["trackSiteSearch", "other"]]),
-      );
-      done();
-    }, 10);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(window._paq?.length).toBeGreaterThan(initialLength);
+    expect(window._paq).toEqual(
+      expect.arrayContaining([["setCustomUrl", "/search?q=other"]]),
+    );
+    expect(window._paq).toEqual(
+      expect.arrayContaining([["trackSiteSearch", "other"]]),
+    );
   });
 
-  test("should not track when URL with search params hasn't changed", () => {
-    const { trackAppRouter } = require("../index");
+  test("should not track when URL with search params hasn't changed", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({
@@ -121,8 +119,8 @@ describe("App Router functionality", () => {
     expect(window._paq?.length).toBe(initialLength);
   });
 
-  test("should exclude URLs based on patterns even with search params", () => {
-    const { trackAppRouter } = require("../index");
+  test("should exclude URLs based on patterns even with search params", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({
@@ -141,12 +139,12 @@ describe("App Router functionality", () => {
     );
   });
 
-  test("should call onRouteChangeStart and onRouteChangeComplete callbacks in App Router", (done) => {
-    const { trackAppRouter } = require("../index");
+  test("should call onRouteChangeStart and onRouteChangeComplete callbacks in App Router", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
-    const onRouteChangeStart = jest.fn();
-    const onRouteChangeComplete = jest.fn();
+    const onRouteChangeStart = vi.fn();
+    const onRouteChangeComplete = vi.fn();
 
     trackAppRouter({
       pathname: "/home",
@@ -166,15 +164,13 @@ describe("App Router functionality", () => {
 
     expect(onRouteChangeStart).toHaveBeenCalledWith("/about");
 
-    setTimeout(() => {
-      expect(onRouteChangeComplete).toHaveBeenCalledWith("/about");
-      done();
-    }, 10);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(onRouteChangeComplete).toHaveBeenCalledWith("/about");
   });
 
   describe("Site search tracking", () => {
-    test("should track site search in App Router for /recherche route", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should track site search in App Router for /recherche route", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -192,19 +188,17 @@ describe("App Router functionality", () => {
         url: "https://YO",
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([["trackSiteSearch", "test query"]]),
-        );
-        expect(window._paq).not.toEqual(
-          expect.arrayContaining([["trackPageView"]]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([["trackSiteSearch", "test query"]]),
+      );
+      expect(window._paq).not.toEqual(
+        expect.arrayContaining([["trackPageView"]]),
+      );
     });
 
-    test("should track site search in App Router for /search route", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should track site search in App Router for /search route", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -222,19 +216,17 @@ describe("App Router functionality", () => {
         url: "https://YO",
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([["trackSiteSearch", "next.js"]]),
-        );
-        expect(window._paq).not.toEqual(
-          expect.arrayContaining([["trackPageView"]]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([["trackSiteSearch", "next.js"]]),
+      );
+      expect(window._paq).not.toEqual(
+        expect.arrayContaining([["trackPageView"]]),
+      );
     });
 
-    test("should handle search route without q parameter in App Router", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should handle search route without q parameter in App Router", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -252,19 +244,17 @@ describe("App Router functionality", () => {
         url: "https://YO",
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([["trackSiteSearch", ""]]),
-        );
-        expect(window._paq).not.toEqual(
-          expect.arrayContaining([["trackPageView"]]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([["trackSiteSearch", ""]]),
+      );
+      expect(window._paq).not.toEqual(
+        expect.arrayContaining([["trackPageView"]]),
+      );
     });
 
-    test("should track both /recherche and /search routes to avoid regressions", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should track both /recherche and /search routes to avoid regressions", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -280,31 +270,28 @@ describe("App Router functionality", () => {
         url: "https://YO",
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([["trackSiteSearch", "first search"]]),
-        );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([["trackSiteSearch", "first search"]]),
+      );
 
-        window._paq = [];
+      window._paq = [];
 
-        trackAppRouter({
-          pathname: "/search",
-          searchParams: new URLSearchParams("q=second%20search"),
-          siteId: "42",
-          url: "https://YO",
-        });
+      trackAppRouter({
+        pathname: "/search",
+        searchParams: new URLSearchParams("q=second%20search"),
+        siteId: "42",
+        url: "https://YO",
+      });
 
-        setTimeout(() => {
-          expect(window._paq).toEqual(
-            expect.arrayContaining([["trackSiteSearch", "second search"]]),
-          );
-          done();
-        }, 10);
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([["trackSiteSearch", "second search"]]),
+      );
     });
 
-    test("should handle complex search query with multiple params and hashtag", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should handle complex search query with multiple params and hashtag", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -322,21 +309,19 @@ describe("App Router functionality", () => {
         url: "https://YO",
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([["trackSiteSearch", "test"]]),
-        );
-        expect(window._paq).toEqual(
-          expect.arrayContaining([
-            ["setCustomUrl", "/search?q=test&page=2%23more"],
-          ]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([["trackSiteSearch", "test"]]),
+      );
+      expect(window._paq).toEqual(
+        expect.arrayContaining([
+          ["setCustomUrl", "/search?q=test&page=2%23more"],
+        ]),
+      );
     });
 
-    test("should support custom search keyword parameter", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should support custom search keyword parameter", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -355,16 +340,14 @@ describe("App Router functionality", () => {
         url: "https://YO",
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([["trackSiteSearch", "next.js"]]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([["trackSiteSearch", "next.js"]]),
+      );
     });
 
-    test("should support custom search routes", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should support custom search routes", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -383,19 +366,17 @@ describe("App Router functionality", () => {
         url: "https://YO",
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([["trackSiteSearch", "custom route"]]),
-        );
-        expect(window._paq).not.toEqual(
-          expect.arrayContaining([["trackPageView"]]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([["trackSiteSearch", "custom route"]]),
+      );
+      expect(window._paq).not.toEqual(
+        expect.arrayContaining([["trackPageView"]]),
+      );
     });
 
-    test("should not track as search on non-search routes when custom searchRoutes is defined", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should not track as search on non-search routes when custom searchRoutes is defined", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -414,20 +395,16 @@ describe("App Router functionality", () => {
         url: "https://YO",
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([["trackPageView"]]),
-        );
-        expect(window._paq).not.toEqual(
-          expect.arrayContaining([["trackSiteSearch", "test"]]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(expect.arrayContaining([["trackPageView"]]));
+      expect(window._paq).not.toEqual(
+        expect.arrayContaining([["trackSiteSearch", "test"]]),
+      );
     });
   });
 
-  test("should strip hashtag from URL in App Router", () => {
-    const { trackAppRouter } = require("../index");
+  test("should strip hashtag from URL in App Router", async () => {
+    const { trackAppRouter } = await import("../index");
     document.head.appendChild(document.createElement("script"));
 
     trackAppRouter({
@@ -449,8 +426,8 @@ describe("App Router functionality", () => {
   });
 
   describe("cleanUrl parameter", () => {
-    test("should clean URL by default (cleanUrl=true) - remove query params and hash", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should clean URL by default (cleanUrl=true) - remove query params and hash", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -472,21 +449,19 @@ describe("App Router functionality", () => {
         cleanUrl: true,
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([["setCustomUrl", "/products"]]),
-        );
-        expect(window._paq).not.toEqual(
-          expect.arrayContaining([
-            ["setCustomUrl", "/products?id=123&category=electronics"],
-          ]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([["setCustomUrl", "/products"]]),
+      );
+      expect(window._paq).not.toEqual(
+        expect.arrayContaining([
+          ["setCustomUrl", "/products?id=123&category=electronics"],
+        ]),
+      );
     });
 
-    test("should keep query params and hash when cleanUrl=false", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should keep query params and hash when cleanUrl=false", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -506,18 +481,16 @@ describe("App Router functionality", () => {
         cleanUrl: false,
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([
-            ["setCustomUrl", "/products?id=456&ref=homepage"],
-          ]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([
+          ["setCustomUrl", "/products?id=456&ref=homepage"],
+        ]),
+      );
     });
 
-    test("should clean referrer URL when cleanUrl=true", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should clean referrer URL when cleanUrl=true", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -538,19 +511,17 @@ describe("App Router functionality", () => {
         cleanUrl: true,
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([
-            ["setReferrerUrl", "/products"],
-            ["setCustomUrl", "/details"],
-          ]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([
+          ["setReferrerUrl", "/products"],
+          ["setCustomUrl", "/details"],
+        ]),
+      );
     });
 
-    test("should keep query params in referrer when cleanUrl=false", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should keep query params in referrer when cleanUrl=false", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -570,19 +541,17 @@ describe("App Router functionality", () => {
         cleanUrl: false,
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([
-            ["setReferrerUrl", "/products?filter=new"],
-            ["setCustomUrl", "/cart"],
-          ]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([
+          ["setReferrerUrl", "/products?filter=new"],
+          ["setCustomUrl", "/cart"],
+        ]),
+      );
     });
 
-    test("should handle hash fragments correctly when cleanUrl=true", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should handle hash fragments correctly when cleanUrl=true", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -601,16 +570,14 @@ describe("App Router functionality", () => {
         cleanUrl: true,
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([["setCustomUrl", "/docs"]]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([["setCustomUrl", "/docs"]]),
+      );
     });
 
-    test("should keep query params for search routes even with cleanUrl=true", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should keep query params for search routes even with cleanUrl=true", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -630,22 +597,20 @@ describe("App Router functionality", () => {
         cleanUrl: true,
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([
-            ["setCustomUrl", "/search?q=test&category=docs&page=2"],
-            ["trackSiteSearch", "test"],
-          ]),
-        );
-        expect(window._paq).not.toEqual(
-          expect.arrayContaining([["setCustomUrl", "/search"]]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([
+          ["setCustomUrl", "/search?q=test&category=docs&page=2"],
+          ["trackSiteSearch", "test"],
+        ]),
+      );
+      expect(window._paq).not.toEqual(
+        expect.arrayContaining([["setCustomUrl", "/search"]]),
+      );
     });
 
-    test("should keep query params for /recherche route with cleanUrl=true", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should keep query params for /recherche route with cleanUrl=true", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -665,19 +630,17 @@ describe("App Router functionality", () => {
         cleanUrl: true,
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([
-            ["setCustomUrl", "/recherche?q=matomo&filter=all"],
-            ["trackSiteSearch", "matomo"],
-          ]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([
+          ["setCustomUrl", "/recherche?q=matomo&filter=all"],
+          ["trackSiteSearch", "matomo"],
+        ]),
+      );
     });
 
-    test("should clean non-search routes but keep search routes with cleanUrl=true", (done) => {
-      const { trackAppRouter } = require("../index");
+    test("should clean non-search routes but keep search routes with cleanUrl=true", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -698,20 +661,18 @@ describe("App Router functionality", () => {
         cleanUrl: true,
       });
 
-      setTimeout(() => {
-        expect(window._paq).toEqual(
-          expect.arrayContaining([
-            ["setReferrerUrl", "/products"],
-            ["setCustomUrl", "/search?q=nextjs"],
-            ["trackSiteSearch", "nextjs"],
-          ]),
-        );
-        done();
-      }, 10);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(window._paq).toEqual(
+        expect.arrayContaining([
+          ["setReferrerUrl", "/products"],
+          ["setCustomUrl", "/search?q=nextjs"],
+          ["trackSiteSearch", "nextjs"],
+        ]),
+      );
     });
 
-    test("should clean the URL on the initial pageview when cleanUrl=true", () => {
-      const { trackAppRouter } = require("../index");
+    test("should clean the URL on the initial pageview when cleanUrl=true", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -735,8 +696,8 @@ describe("App Router functionality", () => {
       );
     });
 
-    test("should not set a cleaned custom URL on the initial pageview when cleanUrl=false", () => {
-      const { trackAppRouter } = require("../index");
+    test("should not set a cleaned custom URL on the initial pageview when cleanUrl=false", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
@@ -753,8 +714,8 @@ describe("App Router functionality", () => {
       expect(window._paq).toEqual(expect.arrayContaining([["trackPageView"]]));
     });
 
-    test("should keep query params on the initial pageview for search routes when cleanUrl=true", () => {
-      const { trackAppRouter } = require("../index");
+    test("should keep query params on the initial pageview for search routes when cleanUrl=true", async () => {
+      const { trackAppRouter } = await import("../index");
       document.head.appendChild(document.createElement("script"));
 
       trackAppRouter({
