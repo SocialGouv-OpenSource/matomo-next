@@ -265,12 +265,19 @@ describe("Heatmap & Session Recording Configuration", () => {
   });
 
   describe("addConfig configuration", () => {
-    test("should add manual config when provided", async () => {
-      const config = {
-        heatmap: { id: 5 },
-        sessionRecording: { id: 10 },
-      };
-
+    test.each([
+      [
+        { heatmap: { id: 5 }, session: { id: 10, sample_rate: "50.0" } },
+        { heatmap: { id: 5 }, session: { id: 10, sample_rate: "50.0" } },
+      ],
+      // Former name of `session`
+      [
+        { heatmap: { id: 5 }, sessionRecording: { id: 10 } },
+        { heatmap: { id: 5 }, session: { id: 10 } },
+      ],
+      // An empty configuration records nothing
+      [{}, {}],
+    ])("should send %j to every tracker as %j", (config, expected) => {
       document.head.appendChild(document.createElement("script"));
       trackPagesRouter({
         enableHeatmapSessionRecording: true,
@@ -291,7 +298,7 @@ describe("Heatmap & Session Recording Configuration", () => {
 
       expect(window._paq).toEqual(
         expect.arrayContaining([
-          ["HeatmapSessionRecording::addConfig", config],
+          ["HeatmapSessionRecording.addConfig", expected],
         ]),
       );
     });

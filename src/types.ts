@@ -101,12 +101,32 @@ export interface HeatmapConfig {
   trigger?: (config: { id?: number }) => boolean;
 
   /**
-   * Manually add heatmap/session configuration
-   * Use this to manually configure specific heatmaps or sessions
+   * Choose what to record on this page, instead of letting the plugin ask
+   * Matomo. An empty object records nothing.
    */
-  addConfig?: {
-    heatmap?: { id: number };
-    sessionRecording?: { id: number };
+  addConfig?: HeatmapManualConfig & {
+    /** @deprecated Use `session` */
+    sessionRecording?: HeatmapManualConfig["session"];
+  };
+}
+
+/** Argument of the `HeatmapSessionRecording.addConfig` command */
+export interface HeatmapManualConfig {
+  heatmap?: {
+    id: number;
+    /** Percentage of page views to record, for example `"10.0"` */
+    sample_rate?: string;
+  };
+  session?: {
+    id: number;
+    /** Percentage of page views to record, for example `"10.0"` */
+    sample_rate?: string;
+    /** Only record visitors who stay this many seconds on the page */
+    min_time?: number;
+    /** Record keystrokes */
+    keystrokes?: boolean;
+    /** Only record visitors who click and scroll */
+    activity?: boolean;
   };
 }
 
@@ -220,10 +240,7 @@ export type HeatmapSessionRecordingCommand =
       "HeatmapSessionRecording::setTrigger",
       NonNullable<HeatmapConfig["trigger"]>,
     ]
-  | readonly [
-      "HeatmapSessionRecording::addConfig",
-      NonNullable<HeatmapConfig["addConfig"]>,
-    ]
+  | readonly ["HeatmapSessionRecording.addConfig", HeatmapManualConfig]
   | readonly ["HeatmapSessionRecording::enable"];
 
 export type MatomoKnownCommand =

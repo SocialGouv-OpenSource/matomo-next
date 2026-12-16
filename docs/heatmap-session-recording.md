@@ -31,16 +31,36 @@ trackPagesRouter({
 });
 ```
 
-| Setting                        | Type                                                              | Default                      | Description                                                                                                                                           |
-| ------------------------------ | ----------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `captureKeystrokes`            | `boolean`                                                         | `false`                      | By default, the library tells the plugin never to record keystrokes. With `true`, the settings of each recording in Matomo apply                      |
-| `recordMovements`              | `boolean`                                                         | `true`                       | Set to `false` to stop recording mouse and touch movements. Move heatmaps then have no data                                                           |
-| `maxCaptureTime`               | `number`                                                          | none, the plugin uses 15 min | Maximum recording time of a page view, in seconds. Matomo recommends less than 29 minutes, since it starts a new visit after 30 minutes of inactivity |
-| `disableAutoDetectNewPageView` | `boolean`                                                         | `false`                      | Set to `true` if you send page views that do not match a new page: they no longer restart the recording                                               |
-| `trigger`                      | `(config: { id?: number }) => boolean`                            | none                         | Called for each heatmap or recording. Return `false` to skip it                                                                                       |
-| `addConfig`                    | `{ heatmap?: { id: number }, sessionRecording?: { id: number } }` | none                         | Passed as is to `HeatmapSessionRecording::addConfig`                                                                                                  |
+| Setting                        | Type                                     | Default                      | Description                                                                                                                                           |
+| ------------------------------ | ---------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `captureKeystrokes`            | `boolean`                                | `false`                      | By default, the library tells the plugin never to record keystrokes. With `true`, the settings of each recording in Matomo apply                      |
+| `recordMovements`              | `boolean`                                | `true`                       | Set to `false` to stop recording mouse and touch movements. Move heatmaps then have no data                                                           |
+| `maxCaptureTime`               | `number`                                 | none, the plugin uses 15 min | Maximum recording time of a page view, in seconds. Matomo recommends less than 29 minutes, since it starts a new visit after 30 minutes of inactivity |
+| `disableAutoDetectNewPageView` | `boolean`                                | `false`                      | Set to `true` if you send page views that do not match a new page: they no longer restart the recording                                               |
+| `trigger`                      | `(config: { id?: number }) => boolean`   | none                         | Called for each heatmap or recording. Return `false` to skip it                                                                                       |
+| `addConfig`                    | `{ heatmap?: object, session?: object }` | none                         | Choose what to record yourself. See [Manual configuration](#manual-configuration)                                                                     |
 
-Check `addConfig` on your instance before you rely on it: the [Matomo reference](https://developer.matomo.org/guides/heatmap-session-recording/reference) names the second key `session`, not `sessionRecording`.
+### Manual configuration
+
+By default, the plugin asks Matomo on each page view which heatmap or recording applies. With `addConfig`, you decide it yourself:
+
+```js
+trackPagesRouter({
+  url: MATOMO_URL,
+  siteId: MATOMO_SITE_ID,
+  enableHeatmapSessionRecording: true,
+  heatmapConfig: {
+    addConfig: {
+      heatmap: { id: 5, sample_rate: "100.0" },
+      session: { id: 6, sample_rate: "10.0", min_time: 30 },
+    },
+  },
+});
+```
+
+The IDs are those of the heatmap and the recording in Matomo. `session` also accepts `keystrokes` and `activity`. An empty object, `addConfig: {}`, records nothing. The [Matomo reference](https://developer.matomo.org/guides/heatmap-session-recording/reference) describes each property.
+
+Up to version 1.15.0, `addConfig` had no effect. `sessionRecording`, the former name of `session`, is still accepted.
 
 ## What the plugin masks
 

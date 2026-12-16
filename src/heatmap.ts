@@ -102,13 +102,16 @@ export const loadHeatmapSessionRecording = (
 
     // Add manual configuration if provided
     if (config.addConfig) {
+      const { sessionRecording, ...manualConfig } = config.addConfig;
+      if (sessionRecording) manualConfig.session ??= sessionRecording;
+      // A dot, not `::`: `addConfig` is a method of each tracker, not of the plugin.
       safePush(
         push,
-        ["HeatmapSessionRecording::addConfig", config.addConfig],
+        ["HeatmapSessionRecording.addConfig", manualConfig],
         debug,
       );
       if (debug) {
-        console.log("Manual configuration added:", config.addConfig);
+        console.log("Manual configuration added:", manualConfig);
       }
     }
 
