@@ -8,6 +8,11 @@ name: release
 # file means updating the trusted publisher on npmjs.com.
 on:
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Check the npm and GitHub access and show the next version, without publishing
+        type: boolean
+        default: false
 
 # Queue releases, never cancel one: a run killed midway can leave a tag without a published version.
 concurrency:
@@ -68,4 +73,4 @@ jobs:
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm release
+        run: pnpm release ${{ inputs.dry-run && '--dry-run' || '' }}
