@@ -1,42 +1,61 @@
-# Advanced Configuration
+# Configuration
 
-Complete reference of all configuration options and advanced features.
+Every option of `trackAppRouter` and `trackPagesRouter`. Both functions accept the same settings.
 
-## Required Options
+## Options
 
-```js
-{
-  url: string,        // Your Matomo instance URL
-  siteId: string,     // Your Matomo site ID
-}
-```
+| Option                          | Type                     | Default                                             | Description                                                                                                                              |
+| ------------------------------- | ------------------------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `siteId`                        | `string`                 | required                                            | ID of the site in Matomo                                                                                                                 |
+| `url`                           | `string`                 | none                                                | Address of the Matomo instance, with its sub-path if it has one. Required unless the [server-side proxy](./server-side-proxy.md) is used |
+| `useProxy`                      | `boolean`                | `true`                                              | Use the proxy instead of `url` when `withMatomoProxy()` is configured                                                                    |
+| `pathname`                      | `string`                 | `""`                                                | App Router only, required there: the value of `usePathname()`                                                                            |
+| `searchParams`                  | `URLSearchParams`        | none                                                | App Router only: the value of `useSearchParams()`                                                                                        |
+| `jsTrackerFile`                 | `string`                 | `"matomo.js"`, or the random name set by the proxy  | File name of the tracker script                                                                                                          |
+| `phpTrackerFile`                | `string`                 | `"matomo.php"`, or the random name set by the proxy | File name of the tracking endpoint                                                                                                       |
+| `excludeUrlsPatterns`           | `RegExp[]`               | `[]`                                                | Pages that are not tracked. See [Exclude pages](#exclude-pages)                                                                          |
+| `cleanUrl`                      | `boolean`                | `false`                                             | Remove the query string and the hash from tracked URLs. See [Clean URLs](#clean-urls)                                                    |
+| `searchRoutes`                  | `string[]`               | `["/recherche", "/search"]`                         | Routes tracked as site searches. See [Site search](#site-search)                                                                         |
+| `searchKeyword`                 | `string`                 | `"q"`                                               | Query parameter that holds the search text                                                                                               |
+| `disableCookies`                | `boolean`                | `false`                                             | Track without cookies                                                                                                                    |
+| `enableHeartBeatTimer`          | `boolean`                | `false`                                             | Measure the time spent on a page more accurately. See [Heartbeat timer](#heartbeat-timer)                                                |
+| `heartBeatTimerInterval`        | `number`                 | none, Matomo then uses 15                           | Interval of the heartbeat timer, in seconds                                                                                              |
+| `enableHeatmapSessionRecording` | `boolean`                | `false`                                             | Load the [Heatmap & Session Recording](./heatmap-session-recording.md) plugin                                                            |
+| `heatmapConfig`                 | `HeatmapConfig`          | `{}`                                                | Settings of that plugin                                                                                                                  |
+| `abTests`                       | `ABTestDefinition[]`     | none                                                | [A/B tests](./ab-testing.md) to register                                                                                                 |
+| `nonce`                         | `string`                 | none                                                | Nonce of the injected scripts. See [Security](./security.md#nonce)                                                                       |
+| `trustedPolicyName`             | `string`                 | `"matomo-next"`                                     | Name of the Trusted Types policy. See [Security](./security.md#trusted-types)                                                            |
+| `debug`                         | `boolean`                | `false`                                             | Write messages to the console. See [Debug mode](#debug-mode)                                                                             |
+| `onInitialization`              | `() => void`             | none                                                | See [Callbacks](#callbacks)                                                                                                              |
+| `onRouteChangeStart`            | `(path: string) => void` | none                                                | See [Callbacks](#callbacks)                                                                                                              |
+| `onRouteChangeComplete`         | `(path: string) => void` | none                                                | See [Callbacks](#callbacks)                                                                                                              |
+| `onScriptLoadingError`          | `() => void`             | none                                                | See [Callbacks](#callbacks)                                                                                                              |
 
-**App Router additional required options:**
+The types `InitSettings` and `HeatmapConfig` are exported by the package.
 
-```js
-{
-  pathname: string,           // From usePathname()
-  searchParams: URLSearchParams, // From useSearchParams()
-}
-```
+The examples below use `trackPagesRouter`. With `trackAppRouter`, also pass `pathname` and `searchParams`.
 
-## URL Filtering
-
-### Exclude URL Patterns
-
-Exclude specific URLs from tracking using regex patterns:
+## Exclude pages
 
 ```js
 trackPagesRouter({
   url: MATOMO_URL,
   siteId: MATOMO_SITE_ID,
-  excludeUrlsPatterns: [/^\/login.php/, /\?token=.+/],
+  excludeUrlsPatterns: [/^\/login/, /\?token=/],
 });
 ```
 
-### Clean URLs
+Patterns are tested against the path and the query string, for example `/login?token=abc`, on the landing page and on each navigation. With the Pages Router, the hash is included.
 
-Remove query parameters and hash fragments from tracked URLs:
+For an excluded page:
+
+- no page view is sent, and the route change callbacks are not called;
+- its URL is never sent as the URL or the referrer of another page;
+- A/B tests wait for the first page that is not excluded.
+
+The tracker script is still loaded. Events that you send yourself from an excluded page are sent too. If the visitor landed on that page, Matomo attaches the address of the page to them.
+
+## Clean URLs
 
 ```js
 trackPagesRouter({
@@ -46,51 +65,31 @@ trackPagesRouter({
 });
 ```
 
-**Examples:**
+| Visited URL                | `cleanUrl: false`          | `cleanUrl: true`           |
+| -------------------------- | -------------------------- | -------------------------- |
+| `/products?id=123`         | `/products?id=123`         | `/products`                |
+| `/search?q=keyword&page=2` | `/search?q=keyword&page=2` | `/search?q=keyword&page=2` |
 
-```js
-// With cleanUrl: false (default)
-// /products?id=123#section → tracked as /products?id=123#section
+Search routes keep their query string.
 
-// With cleanUrl: true
-// /products?id=123#section → tracked as /products
+## Site search
 
-// Search routes preserve query params even with cleanUrl: true
-// /search?q=keyword&page=2 → tracked as /search?q=keyword&page=2
-```
-
-## Search Tracking
-
-### Custom Search Keyword Parameter
-
-By default, searches look for a `q` parameter. Customize it:
+When the visitor navigates to a search route, a site search is sent in place of the page view. The search text is read from the `q` parameter by default.
 
 ```js
 trackPagesRouter({
   url: MATOMO_URL,
   siteId: MATOMO_SITE_ID,
-  searchKeyword: "query", // Tracks /search?query=...
+  searchRoutes: ["/find"],
+  searchKeyword: "query", // /find?query=...
 });
 ```
 
-### Custom Search Routes
+A search route matches itself and its sub-paths: `/search` matches `/search`, `/search?q=a` and `/search/images`, but not `/search-guide`.
 
-Default search routes are `/recherche` and `/search`. Define custom ones:
+With the Pages Router, a search page opened directly is sent as a page view.
 
-```js
-trackPagesRouter({
-  url: MATOMO_URL,
-  siteId: MATOMO_SITE_ID,
-  searchRoutes: ["/find", "/discover", "/rechercher"],
-  searchKeyword: "q",
-});
-```
-
-## Privacy
-
-### Disable Cookies
-
-Enable cookie-less tracking for GDPR compliance:
+## Disable cookies
 
 ```js
 trackPagesRouter({
@@ -100,161 +99,66 @@ trackPagesRouter({
 });
 ```
 
-## HeartBeat Timer
+See [Privacy](./security.md#privacy) for what this option does and does not cover.
 
-**Note:** This feature is **disabled by default**. You must explicitly enable it.
+## Heartbeat timer
 
-Measure how long visitors spend on pages by sending periodic pings to Matomo:
+Matomo measures the time spent on a page from the next request. Without another page view, it cannot tell how long the visitor stayed. With the heartbeat timer, the tracker also sends a request when the visitor leaves or hides the page, if they stayed at least `heartBeatTimerInterval` seconds.
 
 ```js
 trackPagesRouter({
   url: MATOMO_URL,
   siteId: MATOMO_SITE_ID,
   enableHeartBeatTimer: true,
-  heartBeatTimerInterval: 15, // Optional: interval in seconds (default: 15)
+  heartBeatTimerInterval: 30,
 });
 ```
 
-This is particularly useful for tracking engagement on single-page applications.
-
-## Debug Mode
-
-Enable debug logging for troubleshooting:
+## Debug mode
 
 ```js
 trackPagesRouter({
   url: MATOMO_URL,
   siteId: MATOMO_SITE_ID,
-  debug: true,
+  debug: process.env.NODE_ENV === "development",
 });
 ```
 
-When enabled, you'll see console logs for:
+The console then shows:
 
-- Matomo initialization warnings
-- Excluded URL tracking
-- Heatmap & Session Recording operations
-- Script loading errors
+- a warning when there is neither a `url` nor a proxy, so nothing is tracked;
+- the pages that are excluded;
+- each step of the Heatmap & Session Recording setup, and its loading error.
 
-**Note:** Disable in production.
+To know when the tracker script itself fails to load, use `onScriptLoadingError`.
 
-## Extensibility with Callbacks
+## Callbacks
 
-### Available Callbacks
+- `onInitialization()`: called once, before the first page view is queued.
+- `onRouteChangeStart(path)`: called on each navigation to a page that is not excluded, before its page view is sent. With the App Router, the new page is already displayed.
+- `onRouteChangeComplete(path)`: called when the navigation is complete. With the App Router, the page view is queued just before.
+- `onScriptLoadingError()`: called when the tracker script fails to load. It is also called for the Heatmap & Session Recording script.
 
-- `onInitialization() => void`: Triggered when Matomo is first initialized
-- `onRouteChangeStart(path: string) => void`: Triggered when route change begins
-- `onRouteChangeComplete(path: string) => void`: Triggered when route change completes
-- `onScriptLoadingError() => void`: Triggered when script fails to load
+The route change callbacks are not called for the landing page.
 
-### Example (Pages Router)
-
-```jsx
-import { trackPagesRouter } from "@socialgouv/matomo-next";
+```js
+import { push, trackPagesRouter } from "@socialgouv/matomo-next";
 
 trackPagesRouter({
   url: MATOMO_URL,
   siteId: MATOMO_SITE_ID,
   onInitialization: () => {
-    console.log("Matomo initialized");
+    push(["setCustomDimension", 1, "premium"]);
   },
   onRouteChangeStart: (path) => {
-    console.log("Route change started:", path);
-  },
-  onRouteChangeComplete: (path) => {
-    console.log("Route change completed:", path);
+    console.log("Navigating to", path);
   },
   onScriptLoadingError: () => {
-    console.error("Failed to load Matomo script");
+    console.error("The Matomo script could not be loaded");
   },
 });
 ```
 
-### Example (App Router)
+## Deprecated names
 
-```jsx
-"use client";
-
-import { trackAppRouter } from "@socialgouv/matomo-next";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
-
-export function MatomoAnalytics() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  useEffect(() => {
-    trackAppRouter({
-      url: MATOMO_URL,
-      siteId: MATOMO_SITE_ID,
-      pathname,
-      searchParams,
-      onInitialization: () => {
-        console.log("Matomo initialized");
-      },
-      onRouteChangeStart: (path) => {
-        console.log("Route change started:", path);
-      },
-      onRouteChangeComplete: (path) => {
-        console.log("Route change completed:", path);
-      },
-      onScriptLoadingError: () => {
-        console.error("Failed to load Matomo script");
-      },
-    });
-  }, [pathname, searchParams]);
-
-  return null;
-}
-```
-
-## Complete Configuration Example
-
-```js
-trackPagesRouter({
-  // Required
-  url: process.env.NEXT_PUBLIC_MATOMO_URL,
-  siteId: process.env.NEXT_PUBLIC_MATOMO_SITE_ID,
-
-  // URL Filtering
-  excludeUrlsPatterns: [/^\/admin/, /\?token=/],
-  cleanUrl: true,
-
-  // Search Tracking
-  searchRoutes: ["/search", "/recherche"],
-  searchKeyword: "q",
-
-  // Privacy
-  disableCookies: true,
-
-  // Performance (disabled by default)
-  enableHeartBeatTimer: true,
-  heartBeatTimerInterval: 15,
-
-  // Advanced Features (disabled by default)
-  enableHeatmapSessionRecording: true,
-  heatmapConfig: {
-    captureKeystrokes: false,
-    captureVisibleContentOnly: false,
-  },
-
-  // Security
-  nonce: "your-nonce-value",
-  trustedPolicyName: "matomo-next",
-
-  // Development
-  debug: process.env.NODE_ENV === "development",
-
-  // Callbacks
-  onInitialization: () => {},
-  onRouteChangeStart: (path) => {},
-  onRouteChangeComplete: (path) => {},
-  onScriptLoadingError: () => {},
-});
-```
-
-## Next Steps
-
-- [Events](./events.md) - Track custom events
-- [Heatmap & Session Recording](./heatmap-session-recording.md) - User behavior tracking
-- [Security](./security.md) - CSP and privacy
+`initAppRouter` and `initPagesRouter` are the former names of `trackAppRouter` and `trackPagesRouter`. They still work. `init` is deprecated too: it calls `trackAppRouter` when `pathname` or `searchParams` is set, and `trackPagesRouter` otherwise.

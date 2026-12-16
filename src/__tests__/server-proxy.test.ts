@@ -1,3 +1,4 @@
+import type { NextConfig } from "next";
 import {
   generateProxyPath,
   withMatomoProxy,
@@ -48,6 +49,15 @@ describe("withMatomoProxy", () => {
   it("should return a function that wraps Next.js config", () => {
     const wrapper = withMatomoProxy({ matomoUrl: MATOMO_URL });
     expect(typeof wrapper).toBe("function");
+  });
+
+  it("should accept and keep a config typed by Next.js", () => {
+    const nextConfig: NextConfig = { reactStrictMode: true, env: { A: "1" } };
+    const config: NextConfig = withMatomoProxy({ matomoUrl: MATOMO_URL })(
+      nextConfig,
+    );
+    expect(config.reactStrictMode).toBe(true);
+    expect(config.env).toMatchObject({ A: "1" });
   });
 
   it("should inject NEXT_PUBLIC_MATOMO_PROXY_PATH env var with random path", () => {

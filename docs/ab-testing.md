@@ -1,4 +1,4 @@
-# A/B Testing
+# A/B testing
 
 Integrate Matomo's [A/B Testing plugin](https://plugins.matomo.org/AbTesting) with your Next.js application.
 
@@ -28,10 +28,10 @@ export const AB_TESTS: ABTestDefinition[] = [
 
 ### 2. Pass tests to the tracker
 
-A/B testing is a **first-class config option** — just pass `abTests` to `trackAppRouter` or `trackPagesRouter`:
+Pass `abTests` to `trackAppRouter` or `trackPagesRouter`:
 
 ```tsx
-// app/MatomoProvider.tsx
+// app/matomo.tsx
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
@@ -39,7 +39,7 @@ import { useEffect } from "react";
 import { trackAppRouter } from "@socialgouv/matomo-next";
 import { AB_TESTS } from "@/config/ab-tests";
 
-export function MatomoProvider() {
+export function Matomo() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -61,14 +61,22 @@ For the Pages Router:
 
 ```tsx
 // pages/_app.tsx
+import type { AppProps } from "next/app";
+import { useEffect } from "react";
 import { trackPagesRouter } from "@socialgouv/matomo-next";
 import { AB_TESTS } from "@/config/ab-tests";
 
-trackPagesRouter({
-  url: process.env.NEXT_PUBLIC_MATOMO_URL!,
-  siteId: process.env.NEXT_PUBLIC_MATOMO_SITE_ID!,
-  abTests: AB_TESTS,
-});
+export default function App({ Component, pageProps }: AppProps) {
+  useEffect(() => {
+    trackPagesRouter({
+      url: process.env.NEXT_PUBLIC_MATOMO_URL!,
+      siteId: process.env.NEXT_PUBLIC_MATOMO_SITE_ID!,
+      abTests: AB_TESTS,
+    });
+  }, []);
+
+  return <Component {...pageProps} />;
+}
 ```
 
 ### 3. Use the variant in your components
@@ -94,7 +102,7 @@ export function HeroSection() {
 
 ### `abTests` (InitSettings option)
 
-Pass A/B test definitions directly to `trackAppRouter` or `trackPagesRouter`. The library automatically calls `initABTesting()` during initialization.
+Test definitions for `trackAppRouter` or `trackPagesRouter`. They are registered once, on the first page that `excludeUrlsPatterns` does not exclude. Changing the list afterwards has no effect.
 
 ```ts
 trackAppRouter({
@@ -114,33 +122,33 @@ trackAppRouter({
 
 ### `initABTesting(params)` (advanced)
 
-For advanced use cases (e.g. conditional initialization), you can call `initABTesting` manually:
+Call it yourself to register tests later, for example after a consent. Call the tracker first: without its queue, `initABTesting` does nothing.
 
-| Parameter             | Type                 | Required | Description                     |
-| --------------------- | -------------------- | -------- | ------------------------------- |
-| `enabled`             | `boolean`            | ✅       | Master switch                   |
-| `pathname`            | `string`             | ✅       | Current pathname                |
-| `tests`               | `ABTestDefinition[]` | ✅       | Array of experiment definitions |
-| `excludeUrlsPatterns` | `RegExp[]`           | ❌       | URL patterns to skip            |
+| Parameter             | Type                 | Required | Description                      |
+| --------------------- | -------------------- | -------- | -------------------------------- |
+| `enabled`             | `boolean`            | yes      | Master switch                    |
+| `pathname`            | `string`             | yes      | Current pathname                 |
+| `tests`               | `ABTestDefinition[]` | yes      | Array of experiment definitions  |
+| `excludeUrlsPatterns` | `RegExp[]`           | no       | Do nothing if `pathname` matches |
 
 ### `ABTestDefinition`
 
-| Field           | Type                | Required | Description                                       |
-| --------------- | ------------------- | -------- | ------------------------------------------------- |
-| `name`          | `string`            | ✅       | Experiment name (must match Matomo dashboard)     |
-| `percentage`    | `number`            | ✅       | Percentage of visitors included (0–100)           |
-| `variations`    | `ABTestVariation[]` | ✅       | Array of `{ name: string }`                       |
-| `startDateTime` | `string`            | ❌       | ISO 8601 start date                               |
-| `endDateTime`   | `string`            | ❌       | ISO 8601 end date                                 |
-| `trigger`       | `() => boolean`     | ❌       | Custom participation rule (default: all visitors) |
+| Field           | Type                | Required | Description                                   |
+| --------------- | ------------------- | -------- | --------------------------------------------- |
+| `name`          | `string`            | yes      | Experiment name (must match Matomo dashboard) |
+| `percentage`    | `number`            | yes      | Percentage of visitors included (0–100)       |
+| `variations`    | `ABTestVariation[]` | yes      | Array of `{ name: string }`                   |
+| `startDateTime` | `string`            | no       | ISO 8601 start date                           |
+| `endDateTime`   | `string`            | no       | ISO 8601 end date                             |
+| `trigger`       | `() => boolean`     | no       | Return `false` to leave the visitor out       |
 
 ### `useABTestVariant(testName, timeoutMs?)`
 
 React hook that returns the activated variant name.
 
-- Returns `null` while the test is loading or the visitor isn't participating
+- Returns `null` while the test is loading, or if the visitor does not take part in it
 - Returns the variant `string` once Matomo activates a variation
-- `timeoutMs` defaults to `5000` ms
+- Checks every 100 ms, and gives up after `timeoutMs` (5000 by default)
 
 ```ts
 const variant = useABTestVariant("homepage-hero");
@@ -149,11 +157,11 @@ const variant = useABTestVariant("homepage-hero");
 
 ### `useABTestVariantSync(testName)`
 
-React 18+ hook using `useSyncExternalStore` for synchronous reads. Same API as `useABTestVariant` but without polling — it uses a small interval-based subscription internally.
+The same hook, built on `useSyncExternalStore`: if the variant is already known, the first client render has it. It also checks every 100 ms, but has no timeout.
 
 ### `getABTestState(testName)`
 
-Non-hook utility to read the A/B test state imperatively.
+Reads the state of a test outside React. Returns `null` if the test is not registered.
 
 ```ts
 const state = getABTestState("homepage-hero");
@@ -162,7 +170,7 @@ const state = getABTestState("homepage-hero");
 
 ### `readABTestState(testName)`
 
-Alias for `getABTestState` — reads the full `MatomoABTestState` object.
+Does the same as `getABTestState`.
 
 ## Advanced Usage
 
@@ -180,7 +188,7 @@ Alias for `getABTestState` — reads the full `MatomoABTestState` object.
 
 ### Custom triggers
 
-Only include logged-in users:
+Only include logged-in visitors:
 
 ```ts
 {
@@ -195,7 +203,7 @@ Only include logged-in users:
 
 ### Excluding URLs
 
-Pass `excludeUrlsPatterns` to the tracker — both page tracking and A/B testing respect the same patterns:
+The `excludeUrlsPatterns` of the tracker apply to the A/B tests too. If the visitor lands on an excluded page, the tests are registered on the next page that is not excluded:
 
 ```ts
 trackAppRouter({
@@ -208,7 +216,7 @@ trackAppRouter({
 });
 ```
 
-Or when using `initABTesting` manually:
+`initABTesting` only tests its patterns against `pathname`:
 
 ```ts
 initABTesting({
@@ -221,7 +229,7 @@ initABTesting({
 
 ### Multiple concurrent experiments
 
-You can run multiple experiments simultaneously — each test gets its own entry in the global store:
+Each test has its own state:
 
 ```ts
 const heroVariant = useABTestVariant("homepage-hero");
@@ -230,9 +238,9 @@ const ctaVariant = useABTestVariant("cta-color");
 
 ## How It Works
 
-1. When you pass `abTests` to `trackAppRouter`/`trackPagesRouter`, the library calls `initABTesting()` automatically during initialization
-2. `initABTesting()` pushes `AbTesting::create` commands to Matomo's `_paq` queue
+1. On the first page that is not excluded, the tracker calls `initABTesting()` with your `abTests`
+2. `initABTesting()` pushes an `AbTesting::create` command for each test to the `_paq` queue
 3. Matomo's A/B Testing plugin evaluates participation and assigns a variant
 4. The assigned variant is stored in `window.__MATOMO_AB_TEST__`
-5. `useABTestVariant()` polls this store until a variant is ready (or timeout)
+5. `useABTestVariant()` reads it until a variant is ready, or until its timeout
 6. Your component re-renders with the correct variant

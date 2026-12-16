@@ -6,7 +6,7 @@
  * bypassing ad-blockers that block known analytics domains or patterns.
  *
  * How it works:
- * 1. `withMatomoProxy()` generates a random path at build time (e.g. `/api/a3f7b2c1e9`)
+ * 1. `withMatomoProxy()` generates a random path at build time (e.g. `/api/a3f7b2c1e90`)
  * 2. It adds a Next.js rewrite: `/api/{random}/:path*` → `/api/mp/:path*`
  * 3. You create a catch-all API route at `app/api/mp/[...path]/route.ts`
  *    that uses `createMatomoProxyHandler()` to forward requests to Matomo
@@ -76,8 +76,7 @@ type NextRewritesResult = NextRewrite[] | NextRewritesObject;
 /** Minimal Next.js config shape we care about */
 interface NextConfig {
   rewrites?: () => Promise<NextRewritesResult> | NextRewritesResult;
-  env?: Record<string, string>;
-  [key: string]: unknown;
+  env?: Record<string, string | undefined>;
 }
 
 // ---------------------------------------------------------------------------
@@ -126,7 +125,7 @@ function generateProxyTrackingEndpoint(): string {
  * A new path is generated on every call, ensuring each build gets
  * a unique endpoint that ad-blockers cannot predict or hardcode.
  *
- * @returns A path like `/a3f7b2c1e9`
+ * @returns A path like `/a3f7b2c1e90`
  *
  * @internal
  */
@@ -171,7 +170,7 @@ const DEFAULT_HANDLER_PATH = "/api/mp";
  * @example
  * ```js
  * // next.config.mjs
- * import { withMatomoProxy } from "@socialgouv/matomo-next";
+ * import { withMatomoProxy } from "@socialgouv/matomo-next/server-proxy";
  *
  * const nextConfig = { /* ... *\/ };
  *
@@ -185,7 +184,7 @@ export function withMatomoProxy(options: MatomoProxyOptions) {
 
   // Clean trailing slash
   const cleanMatomoUrl = matomoUrl.replace(/\/+$/, "");
-  // Default to an API-looking endpoint (e.g. `/api/a3f7b2c1e9`) so the client
+  // Default to an API-looking endpoint (e.g. `/api/a3f7b2c1e90`) so the client
   // naturally calls your own API, and you don't need to put your domain in
   // Matomo params.
   const resolvedProxyPath =
@@ -223,8 +222,8 @@ export function withMatomoProxy(options: MatomoProxyOptions) {
     generateProxyTrackingEndpoint,
   );
 
-  return function wrapNextConfig<T extends NextConfig>(nextConfig: T): T {
-    const existingRewrites = nextConfig.rewrites;
+  return function wrapNextConfig<T extends object>(nextConfig: T): T {
+    const { env, rewrites: existingRewrites } = nextConfig as NextConfig;
 
     // Rewrite: random public path → internal API route handler
     const matomoRewrites: NextRewrite[] = [
@@ -237,7 +236,7 @@ export function withMatomoProxy(options: MatomoProxyOptions) {
     return {
       ...nextConfig,
       env: {
-        ...nextConfig.env,
+        ...env,
         NEXT_PUBLIC_MATOMO_PROXY_PATH: resolvedProxyPath,
         MATOMO_PROXY_TARGET: cleanMatomoUrl,
         NEXT_PUBLIC_MATOMO_PROXY_JS_TRACKER_FILE: resolvedJsTrackerFile,
@@ -290,7 +289,7 @@ type RouteHandler = (
  * @example
  * ```ts
  * // app/api/mp/[...path]/route.ts
- * import { createMatomoProxyHandler } from "@socialgouv/matomo-next/lib/server-proxy";
+ * import { createMatomoProxyHandler } from "@socialgouv/matomo-next/server-proxy";
  * export const { GET, POST } = createMatomoProxyHandler();
  * ```
  */

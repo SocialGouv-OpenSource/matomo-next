@@ -82,11 +82,9 @@ export function useABTestVariant(
 // ---------------------------------------------------------------------------
 
 /**
- * React 18+ hook that subscribes to the A/B test store synchronously.
- *
- * Unlike `useABTestVariant` this does **not** use polling; instead it
- * re-renders only when the store is written to. It relies on
- * `useSyncExternalStore` and a tiny pub/sub layer.
+ * Same as `useABTestVariant`, built on `useSyncExternalStore`: if the variant
+ * is already known, the first client render has it. It also checks the store
+ * every 100 ms, without a timeout.
  *
  * Falls back to `null` on the server (SSR-safe).
  *

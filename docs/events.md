@@ -1,25 +1,14 @@
-# Event Tracking
+# Events
 
-Track custom user interactions in your application.
-
-## Type-Safe Event Tracking (Recommended)
-
-Use the `sendEvent` helper:
+## sendEvent
 
 ```js
 import { sendEvent } from "@socialgouv/matomo-next";
 
-// Basic event
 sendEvent({ category: "contact", action: "click phone" });
 
-// Event with name
-sendEvent({
-  category: "video",
-  action: "play",
-  name: "intro-video",
-});
+sendEvent({ category: "video", action: "play", name: "intro-video" });
 
-// Event with name and value
 sendEvent({
   category: "purchase",
   action: "buy",
@@ -28,32 +17,28 @@ sendEvent({
 });
 ```
 
-### Parameters
+| Parameter  | Type     | Required | Description                        |
+| ---------- | -------- | -------- | ---------------------------------- |
+| `category` | `string` | yes      | Category of the event              |
+| `action`   | `string` | yes      | What happened                      |
+| `name`     | `string` | no       | Label of the event                 |
+| `value`    | `number` | no       | A number. It requires a `name` too |
 
-- `category` (required): The event category
-- `action` (required): The action being tracked
-- `name` (optional): A label for the event
-- `value` (optional): A numeric value
+## push
 
-## Advanced Tracking with Push
-
-For advanced use cases, use the `push` function directly:
+`push` adds any command of the [Matomo JavaScript tracker](https://developer.matomo.org/api-reference/tracking-javascript) to its queue. You can call it before the tracker is loaded. Call it in the browser only, for example in an event handler or an effect.
 
 ```js
 import { push } from "@socialgouv/matomo-next";
 
-// Track custom events
+// An event
 push(["trackEvent", "contact", "click phone"]);
 
-// Track custom dimensions
+// A custom dimension, sent with the following requests
 push(["setCustomDimension", 1, "premium-user"]);
 
-// Track goals
+// A goal
 push(["trackGoal", 1]);
 ```
 
-## Next Steps
-
-- [Advanced Configuration](./advanced.md) - All available options, HeartBeat timer, debug mode, callbacks
-- [Heatmap & Session Recording](./heatmap-session-recording.md) - User behavior tracking
-- [Security](./security.md) - CSP and privacy
+`sendEvent` has the same constraint, since it uses `push`.

@@ -82,7 +82,7 @@ export interface HeatmapConfig {
   recordMovements?: boolean;
 
   /**
-   * Maximum capture time in seconds (default: 600 = 10 minutes)
+   * Maximum capture time in seconds (the plugin defaults to 15 minutes)
    * Set to less than 29 minutes to avoid creating new visits
    */
   maxCaptureTime?: number;

@@ -1,85 +1,54 @@
-<h1 align="center">
-  <img src="https://github.com/SocialGouv-OpenSource/matomo-next/raw/master/.github/matomo.png" width="250"/>
-  <p align="center">Matomo Next</p>
-  <p align="center" style="font-size: 0.5em">Matomo analytics for Next.js applications</p>
-</h1>
-
 <p align="center">
-  <a href="https://github.com/SocialGouv-OpenSource/matomo-next/actions/"><img src="https://github.com/SocialGouv-OpenSource/matomo-next/actions/workflows/ci.yml/badge.svg" alt="Github Master CI Build Status"></a>
-  <a href="https://opensource.org/licenses/Apache-2.0"><img src="https://img.shields.io/badge/License-Apache--2.0-yellow.svg" alt="License: Apache-2.0"></a>
-  <a href="https://github.com/SocialGouv-OpenSource/matomo-next/releases"><img alt="GitHub release (latest SemVer)" src="https://img.shields.io/github/v/release/SocialGouv-OpenSource/matomo-next?sort=semver"></a>
-  <a href="https://www.npmjs.com/package/@socialgouv/matomo-next"><img src="https://img.shields.io/npm/v/@socialgouv/matomo-next.svg" alt="Npm version"></a>
+  <img src="https://raw.githubusercontent.com/SocialGouv-OpenSource/matomo-next/master/.github/matomo.png" alt="Matomo logo" width="160">
 </p>
 
-<br/>
+<h1 align="center">Matomo Next</h1>
 
-A lightweight, TypeScript-ready Matomo analytics integration for Next.js applications with support for both Pages Router and App Router.
+<p align="center">
+  <a href="https://github.com/SocialGouv-OpenSource/matomo-next/actions/workflows/ci.yml"><img src="https://github.com/SocialGouv-OpenSource/matomo-next/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI status"></a>
+  <a href="https://www.npmjs.com/package/@socialgouv/matomo-next"><img src="https://img.shields.io/npm/v/@socialgouv/matomo-next.svg" alt="npm version"></a>
+  <a href="https://github.com/SocialGouv-OpenSource/matomo-next/blob/master/LICENSE"><img src="https://img.shields.io/npm/l/@socialgouv/matomo-next.svg" alt="License"></a>
+</p>
 
-## Features
+Matomo Next adds [Matomo](https://matomo.org) analytics to a Next.js application, with the App Router or the Pages Router. It loads the Matomo tracker, sends a page view on each navigation, and gives you typed helpers for events, A/B tests, the Tag Manager and a server-side proxy.
 
-- ✅ **Pages Router & App Router Support** - Works with both Next.js routing systems
-- ✅ **Automatic Page Tracking** - Tracks route changes and page views automatically
-- ✅ **Search Tracking** - Built-in search query tracking
-- ✅ **GDPR Compliant** - Cookie-less tracking option
-- ✅ **Custom Events** - Type-safe event tracking API
-- ✅ **A/B Testing** - Built-in support for Matomo's A/B Testing plugin with React hooks
-- ✅ **Tag Manager** - Load a Matomo Tag Manager container and push to its data layer
-- ✅ **Server-Side Proxy** - Bypass ad-blockers by routing tracking through your own domain
-- ✅ **Heatmap & Session Recording** - Optional user behavior visualization
-- ✅ **TypeScript Support** - Full type safety and auto-completion
+Documentation site: https://socialgouv-opensource.github.io/matomo-next/
 
-## Installation
+## Install
 
 ```bash
 npm install @socialgouv/matomo-next
 ```
 
-## Quick Start
+It needs Next.js 13 or later, React 18 or later, and Node.js 18 or later.
 
-### Pages Router
+Set the address of your Matomo instance and the ID of your site, for example in `.env.local`:
 
-Add the [`trackPagesRouter()`](./src/track-pages-router.ts) call in your `_app.js`:
-
-```jsx
-import { useEffect } from "react";
-import { trackPagesRouter } from "@socialgouv/matomo-next";
-
-const MATOMO_URL = process.env.NEXT_PUBLIC_MATOMO_URL;
-const MATOMO_SITE_ID = process.env.NEXT_PUBLIC_MATOMO_SITE_ID;
-
-function MyApp({ Component, pageProps }) {
-  useEffect(() => {
-    trackPagesRouter({ url: MATOMO_URL, siteId: MATOMO_SITE_ID });
-  }, []);
-
-  return <Component {...pageProps} />;
-}
-
-export default MyApp;
+```bash
+NEXT_PUBLIC_MATOMO_URL=https://matomo.example.com
+NEXT_PUBLIC_MATOMO_SITE_ID=1
 ```
 
-### App Router
+## App Router
 
-Create a client component for tracking with [`trackAppRouter()`](./src/track-app-router.ts):
+Create a client component that calls `trackAppRouter` when the URL changes:
 
-```jsx
+```tsx
+// app/matomo.tsx
 "use client";
 
 import { trackAppRouter } from "@socialgouv/matomo-next";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
-const MATOMO_URL = process.env.NEXT_PUBLIC_MATOMO_URL;
-const MATOMO_SITE_ID = process.env.NEXT_PUBLIC_MATOMO_SITE_ID;
-
-export function MatomoAnalytics() {
+export function Matomo() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   useEffect(() => {
     trackAppRouter({
-      url: MATOMO_URL,
-      siteId: MATOMO_SITE_ID,
+      url: process.env.NEXT_PUBLIC_MATOMO_URL,
+      siteId: process.env.NEXT_PUBLIC_MATOMO_SITE_ID!,
       pathname,
       searchParams,
     });
@@ -89,19 +58,20 @@ export function MatomoAnalytics() {
 }
 ```
 
-Add it to your root layout wrapped in a `Suspense` boundary:
+Render it in the root layout. `useSearchParams` requires the `Suspense` boundary:
 
-```jsx
-import { Suspense } from "react";
-import { MatomoAnalytics } from "./matomo";
+```tsx
+// app/layout.tsx
+import { Suspense, type ReactNode } from "react";
+import { Matomo } from "./matomo";
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
         {children}
         <Suspense fallback={null}>
-          <MatomoAnalytics />
+          <Matomo />
         </Suspense>
       </body>
     </html>
@@ -109,141 +79,69 @@ export default function RootLayout({ children }) {
 }
 ```
 
-## Documentation
+## Pages Router
 
-- **[Advanced Configuration](docs/advanced.md)** - All configuration options, HeartBeat timer, callbacks, and extensibility
-- **[Event Tracking](docs/events.md)** - Track custom user interactions
-- **[A/B Testing](docs/ab-testing.md)** - Integrate Matomo's A/B Testing plugin with React hooks
-- **[Tag Manager](docs/tag-manager.md)** - Load a Matomo Tag Manager container and push events to it
-- **[Server-Side Proxy](docs/server-side-proxy.md)** - Bypass ad-blockers by proxying tracking requests
-- **[Heatmap & Session Recording](docs/heatmap-session-recording.md)** - User behavior tracking and visualization
-- **[Security & Privacy](docs/security.md)** - CSP configuration and GDPR compliance
-
-## Common Use Cases
-
-### Track Custom Events
-
-Use the [`sendEvent()`](./src/events.ts) helper for type-safe event tracking:
-
-```js
-import { sendEvent } from "@socialgouv/matomo-next";
-
-// Track a button click
-sendEvent({ category: "contact", action: "click phone" });
-
-// Track with additional context
-sendEvent({
-  category: "video",
-  action: "play",
-  name: "intro-video",
-  value: 120,
-});
-```
-
-### A/B Testing
-
-Run experiments using Matomo's [A/B Testing plugin](https://plugins.matomo.org/AbTesting). Pass your test definitions to the tracker and use the [`useABTestVariant()`](./src/use-ab-test.ts:32) hook in your components:
+Call `trackPagesRouter` once, in `_app`. It then follows the router events by itself:
 
 ```tsx
-// Pass abTests to the tracker
-trackAppRouter({
-  url: MATOMO_URL,
-  siteId: MATOMO_SITE_ID,
-  pathname,
-  searchParams,
-  abTests: [
-    {
-      name: "homepage-hero",
-      percentage: 100,
-      variations: [{ name: "original" }, { name: "new-hero" }],
-    },
-  ],
-});
-```
+// pages/_app.tsx
+import { trackPagesRouter } from "@socialgouv/matomo-next";
+import type { AppProps } from "next/app";
+import { useEffect } from "react";
 
-```tsx
-// In your component
-import { useABTestVariant } from "@socialgouv/matomo-next";
+export default function App({ Component, pageProps }: AppProps) {
+  useEffect(() => {
+    trackPagesRouter({
+      url: process.env.NEXT_PUBLIC_MATOMO_URL,
+      siteId: process.env.NEXT_PUBLIC_MATOMO_SITE_ID!,
+    });
+  }, []);
 
-export function HeroSection() {
-  const variant = useABTestVariant("homepage-hero");
-
-  if (variant === "new-hero") {
-    return <NewHeroSection />;
-  }
-  return <OriginalHeroSection />;
+  return <Component {...pageProps} />;
 }
 ```
 
-See the [A/B Testing documentation](docs/ab-testing.md) for scheduling, custom triggers, and advanced usage.
+## Send an event
 
-### Server-Side Proxy
+```ts
+import { sendEvent } from "@socialgouv/matomo-next";
 
-Bypass ad-blockers by routing Matomo requests through your own domain using [`withMatomoProxy()`](./src/server-proxy.ts:91):
-
-By default, the public proxy endpoint is generated under your own API namespace: `/api/{random}`.
-
-```js
-// next.config.mjs
-import { withMatomoProxy } from "@socialgouv/matomo-next";
-
-export default withMatomoProxy({
-  matomoUrl: "https://analytics.example.com",
-})(nextConfig);
+sendEvent({ category: "video", action: "play", name: "intro" });
 ```
 
-`matomoUrl` is required here because it’s the **server-side** target the proxy forwards to
-(stored in `MATOMO_PROXY_TARGET`, not exposed to the browser).
+## Guides
 
-```tsx
-// In your tracker component
-import { trackAppRouter } from "@socialgouv/matomo-next";
-
-// When the proxy is configured, calls are automatically routed through your own domain.
-// This also hides the usual `matomo.js` / `matomo.php` filenames behind opaque build-time
-// random names (some blockers match on those filenames).
-trackAppRouter({ siteId: "1", pathname, searchParams });
-```
-
-See the [Server-Side Proxy documentation](docs/server-side-proxy.md) for custom paths, chaining with other plugins, and security considerations.
-
-## Configuration Options
-
-| Option                          | Type                 | Description                                           | Default                                        | Docs                                                      |
-| ------------------------------- | -------------------- | ----------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------- |
-| `url`                           | `string`             | Matomo instance URL                                   | -                                              | Required unless using the server-side proxy               |
-| `siteId`                        | `string`             | Matomo site ID                                        | -                                              | Required                                                  |
-| `useProxy`                      | `boolean`            | Prefer proxy (path + opaque filenames) when available | `true`                                         | Server-side proxy                                         |
-| `pathname`                      | `string`             | Current pathname (App Router only)                    | -                                              | Required for App Router                                   |
-| `searchParams`                  | `URLSearchParams`    | URL search params (App Router only)                   | -                                              | Required for App Router                                   |
-| `jsTrackerFile`                 | `string`             | Custom JS tracker filename                            | `"matomo.js"` (or proxy-provided opaque name)  | [Advanced](docs/advanced.md)                              |
-| `phpTrackerFile`                | `string`             | Custom PHP tracker filename                           | `"matomo.php"` (or proxy-provided opaque name) | [Advanced](docs/advanced.md)                              |
-| `excludeUrlsPatterns`           | `RegExp[]`           | URLs to exclude from tracking                         | `[]`                                           | [Advanced](docs/advanced.md#exclude-url-patterns)         |
-| `disableCookies`                | `boolean`            | Cookie-less tracking                                  | `false`                                        | [Advanced](docs/advanced.md#disable-cookies)              |
-| `cleanUrl`                      | `boolean`            | Remove query params from URLs                         | `false`                                        | [Advanced](docs/advanced.md#clean-urls)                   |
-| `searchKeyword`                 | `string`             | Search query parameter name                           | `"q"`                                          | [Advanced](docs/advanced.md#search-tracking)              |
-| `searchRoutes`                  | `string[]`           | Custom search route paths                             | `["/recherche", "/search"]`                    | [Advanced](docs/advanced.md#search-tracking)              |
-| `enableHeartBeatTimer`          | `boolean`            | Track time on page                                    | `false`                                        | [Advanced](docs/advanced.md#heartbeat-timer)              |
-| `heartBeatTimerInterval`        | `number`             | HeartBeat timer interval (seconds)                    | `15` (Matomo default)                          | [Advanced](docs/advanced.md#heartbeat-timer)              |
-| `enableHeatmapSessionRecording` | `boolean`            | Enable session recording                              | `false`                                        | [Heatmap](docs/heatmap-session-recording.md)              |
-| `heatmapConfig`                 | `HeatmapConfig`      | Heatmap configuration object                          | `{}`                                           | [Heatmap](docs/heatmap-session-recording.md)              |
-| `debug`                         | `boolean`            | Enable debug logs                                     | `false`                                        | [Advanced](docs/advanced.md#debug-mode)                   |
-| `nonce`                         | `string`             | CSP nonce value                                       | -                                              | [Security](docs/security.md)                              |
-| `trustedPolicyName`             | `string`             | Trusted Types policy name                             | `"matomo-next"`                                | [Security](docs/security.md)                              |
-| `onInitialization`              | `() => void`         | Callback on init                                      | -                                              | [Advanced](docs/advanced.md#extensibility-with-callbacks) |
-| `onRouteChangeStart`            | `(path) => void`     | Callback on route change start                        | -                                              | [Advanced](docs/advanced.md#extensibility-with-callbacks) |
-| `onRouteChangeComplete`         | `(path) => void`     | Callback on route change complete                     | -                                              | [Advanced](docs/advanced.md#extensibility-with-callbacks) |
-| `onScriptLoadingError`          | `() => void`         | Callback on script loading error                      | -                                              | [Advanced](docs/advanced.md#extensibility-with-callbacks) |
-| `abTests`                       | `ABTestDefinition[]` | A/B test experiments to register                      | -                                              | [A/B Testing](docs/ab-testing.md)                         |
-
-See [complete configuration options](docs/advanced.md) for full details.
+- [Configuration](https://github.com/SocialGouv-OpenSource/matomo-next/blob/master/docs/advanced.md): every option, URL filtering, site search, callbacks.
+- [Events](https://github.com/SocialGouv-OpenSource/matomo-next/blob/master/docs/events.md): events, goals, custom dimensions and other Matomo commands.
+- [A/B testing](https://github.com/SocialGouv-OpenSource/matomo-next/blob/master/docs/ab-testing.md): register tests and read the variant in a component.
+- [Tag Manager](https://github.com/SocialGouv-OpenSource/matomo-next/blob/master/docs/tag-manager.md): load a container and push to its data layer.
+- [Server-side proxy](https://github.com/SocialGouv-OpenSource/matomo-next/blob/master/docs/server-side-proxy.md): send the requests through your own domain.
+- [Heatmap and session recording](https://github.com/SocialGouv-OpenSource/matomo-next/blob/master/docs/heatmap-session-recording.md): load and configure the Matomo plugin.
+- [Security and privacy](https://github.com/SocialGouv-OpenSource/matomo-next/blob/master/docs/security.md): Content Security Policy, Trusted Types, cookies, excluded pages.
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Development needs the Node.js version in `.nvmrc` and [pnpm](https://pnpm.io).
 
-## Links
+```bash
+pnpm install
+pnpm format        # write the formatting
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm check:package # after a build: check what npm would receive
+```
 
-- [Matomo Official Documentation](https://matomo.org/docs/)
-- [Matomo JavaScript Tracker API](https://developer.matomo.org/api-reference/tracking-javascript)
-- [Next.js Documentation](https://nextjs.org/docs)
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org). To release, a maintainer starts the `ci` workflow by hand on `master`:
+
+```bash
+gh workflow run ci.yml --ref master -f release=dry-run # show the next version
+gh workflow run ci.yml --ref master -f release=publish
+```
+
+After the checks, it reads the commits since the last tag to choose the version, updates the changelog, creates the GitHub release and publishes to npm.
+
+## License
+
+[Apache-2.0](https://github.com/SocialGouv-OpenSource/matomo-next/blob/master/LICENSE)

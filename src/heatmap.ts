@@ -64,7 +64,7 @@ export const loadHeatmapSessionRecording = (
       console.log("Mouse/touch movement recording enabled");
     }
 
-    // Configure maximum capture time (default: 10 minutes)
+    // Configure maximum capture time (the plugin defaults to 15 minutes)
     if (config.maxCaptureTime !== undefined) {
       safePush(
         push,
