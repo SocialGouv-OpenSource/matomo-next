@@ -1,15 +1,14 @@
 <h1 align="center">
-  <img src="https://github.com/SocialGouv/matomo-next/raw/master/.github/matomo.png" width="250"/>
+  <img src="https://github.com/SocialGouv-OpenSource/matomo-next/raw/master/.github/matomo.png" width="250"/>
   <p align="center">Matomo Next</p>
   <p align="center" style="font-size: 0.5em">Matomo analytics for Next.js applications</p>
 </h1>
 
 <p align="center">
-  <a href="https://github.com/SocialGouv/matomo-next/actions/"><img src="https://github.com/SocialGouv/matomo-next/workflows/ci/badge.svg" alt="Github Master CI Build Status"></a>
+  <a href="https://github.com/SocialGouv-OpenSource/matomo-next/actions/"><img src="https://github.com/SocialGouv-OpenSource/matomo-next/actions/workflows/ci.yml/badge.svg" alt="Github Master CI Build Status"></a>
   <a href="https://opensource.org/licenses/Apache-2.0"><img src="https://img.shields.io/badge/License-Apache--2.0-yellow.svg" alt="License: Apache-2.0"></a>
-  <a href="https://github.com/SocialGouv/matomo-next/releases "><img alt="GitHub release (latest SemVer)" src="https://img.shields.io/github/v/release/SocialGouv/matomo-next?sort=semver"></a>
+  <a href="https://github.com/SocialGouv-OpenSource/matomo-next/releases"><img alt="GitHub release (latest SemVer)" src="https://img.shields.io/github/v/release/SocialGouv-OpenSource/matomo-next?sort=semver"></a>
   <a href="https://www.npmjs.com/package/@socialgouv/matomo-next"><img src="https://img.shields.io/npm/v/@socialgouv/matomo-next.svg" alt="Npm version"></a>
-  <a href="https://codecov.io/gh/SocialGouv/matomo-next"><img src="https://codecov.io/gh/SocialGouv/matomo-next/branch/master/graph/badge.svg" alt="codecov"></a>
 </p>
 
 <br/>

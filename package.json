@@ -5,9 +5,9 @@
   "author": "Fabrique numérique des Ministères Sociaux <dsi-incubateur@sg.social.gouv.fr> (https://www.fabrique.social.gouv.fr)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/SocialGouv/matomo-next"
+    "url": "git+https://github.com/SocialGouv-OpenSource/matomo-next.git"
   },
-  "homepage": "https://github.com/SocialGouv/matomo-next#readme",
+  "homepage": "https://github.com/SocialGouv-OpenSource/matomo-next#readme",
   "packageManager": "pnpm@10.29.1",
   "engines": {
     "node": ">=24.0.0",
@@ -15,7 +15,6 @@
   },
   "devDependencies": {
     "@semantic-release/changelog": "^6.0.3",
-    "@semantic-release/git": "^10.0.1",
     "@types/jest": "^30.0.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
@@ -33,7 +32,8 @@
     "semantic-release": "^25.0.3",
     "ts-jest": "^29.4.6",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.55.0"
+    "typescript-eslint": "^8.55.0",
+    "vitest": "5.1.2"
   },
   "files": [
     "lib"
@@ -53,8 +53,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint src",
-    "test": "jest",
-    "test:coverage": "jest --coverage --coverageReporters=lcov --coverageReporters=text-summary",
+    "test": "jest && vitest run --dir tests",
+    "test:coverage": "jest --coverage --coverageReporters=lcov --coverageReporters=text-summary && vitest run --dir tests",
     "typecheck": "tsc --noEmit",
     "release": "semantic-release"
   }
