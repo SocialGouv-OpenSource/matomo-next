@@ -35,6 +35,15 @@ describe("generateProxyPath", () => {
 
 describe("withMatomoProxy", () => {
   const MATOMO_URL = "https://analytics.example.com";
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
+  });
 
   it("should return a function that wraps Next.js config", () => {
     const wrapper = withMatomoProxy({ matomoUrl: MATOMO_URL });
@@ -77,10 +86,30 @@ describe("withMatomoProxy", () => {
 
   it("should generate different paths per build (non-deterministic)", () => {
     const config1 = withMatomoProxy({ matomoUrl: MATOMO_URL })({} as any);
+    process.env = { ...originalEnv }; // a new build starts without our variables
     const config2 = withMatomoProxy({ matomoUrl: MATOMO_URL })({} as any);
     expect(config1.env!.NEXT_PUBLIC_MATOMO_PROXY_PATH).not.toBe(
       config2.env!.NEXT_PUBLIC_MATOMO_PROXY_PATH,
     );
+  });
+
+  it("should keep the same names when the config is loaded again during a build", async () => {
+    const load = async () => {
+      vi.resetModules(); // build workers load the module anew, with an inherited environment
+      const { withMatomoProxy } = await import("../server-proxy");
+      return withMatomoProxy({ matomoUrl: MATOMO_URL })({} as any).env;
+    };
+
+    expect(await load()).toEqual(await load());
+  });
+
+  it("should prefer an explicit proxyPath over the names of the current build", () => {
+    withMatomoProxy({ matomoUrl: MATOMO_URL });
+    const config = withMatomoProxy({
+      matomoUrl: MATOMO_URL,
+      proxyPath: "/my-custom-path",
+    })({} as any);
+    expect(config.env!.NEXT_PUBLIC_MATOMO_PROXY_PATH).toBe("/my-custom-path");
   });
 
   it("should create a single catch-all rewrite to the internal API route", async () => {

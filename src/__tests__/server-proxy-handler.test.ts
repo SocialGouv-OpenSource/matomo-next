@@ -265,4 +265,64 @@ describe("createMatomoProxyHandler", () => {
 
     fetchSpy.mockRestore();
   });
+
+  it("should keep the sub-path of the Matomo URL", async () => {
+    process.env.MATOMO_PROXY_TARGET = "https://example.com/matomo";
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => new Response("ok"));
+    const { GET } = createMatomoProxyHandler();
+
+    await GET(new Request("http://localhost/api/mp/t3fa1c0d2e4?idsite=1"), {
+      params: { path: ["t3fa1c0d2e4"] },
+    });
+    await GET(new Request("http://localhost/api/mp/plugins/a.js"), {
+      params: { path: ["plugins", "a.js"] },
+    });
+
+    expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
+      "https://example.com/matomo/matomo.php?idsite=1",
+      "https://example.com/matomo/plugins/a.js",
+    ]);
+
+    fetchSpy.mockRestore();
+  });
+
+  it("should forward every value of a repeated query parameter", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("ok"));
+    const { GET } = createMatomoProxyHandler();
+
+    await GET(new Request("http://localhost/api/mp/matomo.php?a=1&b=3&a=2"), {
+      params: { path: ["matomo.php"] },
+    });
+
+    expect(fetchSpy.mock.calls[0][0]).toBe(
+      "https://matomo.example.com/matomo.php?a=1&b=3&a=2",
+    );
+
+    fetchSpy.mockRestore();
+  });
+
+  it("should forward the visitor's opt-out headers", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("ok"));
+    const { GET } = createMatomoProxyHandler();
+
+    await GET(
+      new Request("http://localhost/api/mp/matomo.php", {
+        headers: { DNT: "1", "Sec-GPC": "1" },
+      }),
+      { params: { path: ["matomo.php"] } },
+    );
+
+    expect(fetchSpy.mock.calls[0][1]?.headers).toMatchObject({
+      dnt: "1",
+      "sec-gpc": "1",
+    });
+
+    fetchSpy.mockRestore();
+  });
 });

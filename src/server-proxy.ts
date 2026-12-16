@@ -135,6 +135,15 @@ export function generateProxyPath(): string {
   return `/a${id}`;
 }
 
+/**
+ * Next.js may load its config several times during one build, in separate
+ * worker processes. Workers inherit the environment, so names kept there are
+ * the same in every bundle and in the rewrites.
+ */
+function oncePerBuild(key: string, generate: () => string): string {
+  return (process.env[key] ??= generate());
+}
+
 // ---------------------------------------------------------------------------
 // withMatomoProxy – Next.js config wrapper
 // ---------------------------------------------------------------------------
@@ -179,7 +188,12 @@ export function withMatomoProxy(options: MatomoProxyOptions) {
   // Default to an API-looking endpoint (e.g. `/api/a3f7b2c1e9`) so the client
   // naturally calls your own API, and you don't need to put your domain in
   // Matomo params.
-  const resolvedProxyPath = proxyPath ?? `/api${generateProxyPath()}`;
+  const resolvedProxyPath =
+    proxyPath ??
+    oncePerBuild(
+      "MATOMO_PROXY_RANDOM_PATH",
+      () => `/api${generateProxyPath()}`,
+    );
 
   // Internal route hosting the proxy handler. Must NOT contain `_`-prefixed
   // segments: the App Router treats those as private folders (excluded from
@@ -200,8 +214,14 @@ export function withMatomoProxy(options: MatomoProxyOptions) {
 
   // Optional: hide upstream file names too (some blockers match on `/matomo.js` / `/matomo.php`).
   // These are build-time values, stable until the next build.
-  const resolvedJsTrackerFile = generateProxyAssetName("js");
-  const resolvedPhpTrackerFile = generateProxyTrackingEndpoint();
+  const resolvedJsTrackerFile = oncePerBuild(
+    "MATOMO_PROXY_RANDOM_JS_FILE",
+    () => generateProxyAssetName("js"),
+  );
+  const resolvedPhpTrackerFile = oncePerBuild(
+    "MATOMO_PROXY_RANDOM_PHP_FILE",
+    generateProxyTrackingEndpoint,
+  );
 
   return function wrapNextConfig<T extends NextConfig>(nextConfig: T): T {
     const existingRewrites = nextConfig.rewrites;
@@ -264,7 +284,7 @@ type RouteHandler = (
  *
  * The handler reads `MATOMO_PROXY_TARGET` (set by `withMatomoProxy`)
  * to know where to forward requests. It forwards relevant headers
- * (User-Agent, Accept-Language, client IP) so Matomo can accurately
+ * (User-Agent, Accept-Language, DNT, Sec-GPC, client IP) so Matomo can accurately
  * track visitors.
  *
  * @example
@@ -322,12 +342,17 @@ export function createMatomoProxyHandler(): {
       return path;
     })();
 
-    const targetUrl = new URL(`/${upstreamPathSegments.join("/")}`, target);
+    // Matomo may be installed under a sub-path (e.g. https://example.com/matomo)
+    const basePath = new URL(target).pathname.replace(/\/+$/, "");
+    const targetUrl = new URL(
+      `${basePath}/${upstreamPathSegments.join("/")}`,
+      target,
+    );
 
     // Forward query string parameters
     const requestUrl = new URL(request.url);
     requestUrl.searchParams.forEach((value, key) => {
-      targetUrl.searchParams.set(key, value);
+      targetUrl.searchParams.append(key, value);
     });
 
     // Build headers to forward
@@ -337,6 +362,9 @@ export function createMatomoProxyHandler(): {
       "accept",
       "accept-language",
       "content-type",
+      // Let Matomo honour the visitor's opt-out
+      "dnt",
+      "sec-gpc",
     ];
 
     for (const name of headersToForward) {
