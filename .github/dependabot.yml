@@ -1,0 +1,32 @@
+# One pull request a month for npm and one for the workflows. A version is only proposed 7 days
+# after its release, which leaves time to spot a compromised one.
+#
+# Actions: the repository only runs a fixed list of them, pinned by SHA. Before merging, add the new
+# SHAs in Settings > Actions > General, otherwise the workflows are refused.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+      include: scope
