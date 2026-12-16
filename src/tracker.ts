@@ -41,8 +41,10 @@ export const loadMatomoScript = (
     };
   }
 
-  if (refElement.parentNode) {
+  if (refElement?.parentNode) {
     refElement.parentNode.insertBefore(scriptElement, refElement);
+  } else {
+    document.head.appendChild(scriptElement);
   }
 };
 

@@ -1,7 +1,13 @@
 // The `.js` extension is required by native Node.js ESM: `next` has no `exports` map.
 import Router from "next/router.js";
 import type { InitSettings } from "./types";
-import { matchesAnyPattern, createSanitizer, cleanUrlPath } from "./utils";
+import {
+  matchesAnyPattern,
+  createSanitizer,
+  cleanUrlPath,
+  isReferrerExcluded,
+  isSearchRoute,
+} from "./utils";
 import { getProxyPath, getProxyUrl } from "./server-proxy";
 import {
   push,
@@ -46,7 +52,7 @@ export const trackPagesRouter = (settings: InitSettings): void => {
   // Prefer the proxy *path* (relative URL) so we don't have to embed the current
   // domain anywhere — the browser will resolve it against the current origin.
   const proxyBaseUrl = useProxy ? (getProxyPath() ?? getProxyUrl()) : null;
-  const resolvedUrl = proxyBaseUrl ?? url;
+  const baseUrl = proxyBaseUrl ?? url;
 
   const resolvedJsTrackerFile =
     jsTrackerFile ??
@@ -61,7 +67,7 @@ export const trackPagesRouter = (settings: InitSettings): void => {
       : undefined) ??
     "matomo.php";
 
-  if (!resolvedUrl) {
+  if (!baseUrl) {
     if (debug) {
       console.warn(
         "Matomo disabled, please provide `url` or configure the server-side proxy via withMatomoProxy().",
@@ -70,50 +76,51 @@ export const trackPagesRouter = (settings: InitSettings): void => {
     return;
   }
 
+  const resolvedUrl = baseUrl.replace(/\/+$/, "");
+
   window._paq = window._paq ?? [];
 
   const sanitizer = createSanitizer(trustedPolicyName);
 
-  let previousPath = "";
-
   // Order is important -_- so campaign are detected
+  const { pathname, search, hash } = window.location;
   const excludedUrl =
-    typeof window !== "undefined" &&
-    matchesAnyPattern(window.location.pathname, excludeUrlsPatterns);
+    matchesAnyPattern(pathname, excludeUrlsPatterns) ||
+    matchesAnyPattern(`${pathname}${search}${hash}`, excludeUrlsPatterns);
 
   if (onInitialization) {
     onInitialization();
   }
 
-  // Auto-init A/B testing if abTests is provided
-  if (abTests && abTests.length > 0) {
-    const currentPathname =
-      typeof window !== "undefined" ? window.location.pathname : "";
-    initABTesting({
-      enabled: true,
-      pathname: currentPathname,
-      excludeUrlsPatterns,
-      tests: abTests,
-    });
+  if (isReferrerExcluded(excludeUrlsPatterns)) {
+    push(["setReferrerUrl", ""]);
   }
 
+  // Register A/B tests on the first page that is not excluded. Their requests
+  // carry the current URL, so call this after `setCustomUrl`.
+  let abTestsInitialized = false;
+  const registerABTests = (): void => {
+    if (abTestsInitialized || !abTests?.length) return;
+    abTestsInitialized = true;
+    initABTesting({
+      enabled: true,
+      pathname: window.location.pathname,
+      tests: abTests,
+    });
+  };
+
   if (excludedUrl) {
-    if (typeof window !== "undefined" && debug) {
-      console.log(`matomo: exclude track ${window.location.pathname}`);
+    if (debug) {
+      console.log(`matomo: exclude track ${pathname}`);
     }
   } else {
     // Apply cleanUrl on the initial pageview too, so a landing URL with query
     // params / hash fragments isn't tracked "dirty". Search routes keep their
     // params to preserve trackSiteSearch.
-    if (cleanUrl && typeof window !== "undefined") {
-      const initialPath = `${window.location.pathname}${window.location.search}`;
-      const isSearchRoute = searchRoutes.some((route) =>
-        initialPath.startsWith(route),
-      );
-      if (!isSearchRoute) {
-        push(["setCustomUrl", cleanUrlPath(initialPath)]);
-      }
+    if (cleanUrl && !isSearchRoute(pathname, searchRoutes)) {
+      push(["setCustomUrl", pathname]);
     }
+    registerABTests();
     push(["trackPageView"]);
   }
 
@@ -151,17 +158,17 @@ export const trackPagesRouter = (settings: InitSettings): void => {
    * Once user navigate across the site,
    * we rely on Router.pathname
    */
-  previousPath = typeof window !== "undefined" ? window.location.pathname : "";
+  let previousPath = excludedUrl ? "" : pathname;
 
   const defaultOnRouteChangeStart = (path: string): void => {
     if (matchesAnyPattern(path, excludeUrlsPatterns)) return;
 
-    // Check if current route is a search route
-    const isSearchRoute = searchRoutes.some((route) => path.startsWith(route));
-
     // Clean URL if cleanUrl option is enabled, but keep query params for search routes
     // to preserve search parameters for trackSiteSearch
-    const urlToTrack = cleanUrl && !isSearchRoute ? cleanUrlPath(path) : path;
+    const urlToTrack =
+      cleanUrl && !isSearchRoute(path, searchRoutes)
+        ? cleanUrlPath(path)
+        : path;
 
     if (previousPath) {
       push(["setReferrerUrl", `${previousPath}`]);
@@ -182,6 +189,8 @@ export const trackPagesRouter = (settings: InitSettings): void => {
       return;
     }
 
+    registerABTests();
+
     // In order to ensure that the page title had been updated,
     // we delayed pushing the tracking to the next tick.
     setTimeout(() => {
@@ -189,12 +198,7 @@ export const trackPagesRouter = (settings: InitSettings): void => {
       const searchQuery = typeof queryValue === "string" ? queryValue : "";
       push(["setDocumentTitle", document.title]);
 
-      // Check if current route is a search route
-      const isSearchRoute = searchRoutes.some((route) =>
-        path.startsWith(route),
-      );
-
-      if (isSearchRoute) {
+      if (isSearchRoute(path, searchRoutes)) {
         push(["trackSiteSearch", searchQuery]);
       } else {
         push(["trackPageView"]);

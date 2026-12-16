@@ -1,5 +1,11 @@
 import type { InitSettings, MatomoState } from "./types";
-import { matchesAnyPattern, createSanitizer, cleanUrlPath } from "./utils";
+import {
+  matchesAnyPattern,
+  createSanitizer,
+  cleanUrlPath,
+  isReferrerExcluded,
+  isSearchRoute,
+} from "./utils";
 import { getProxyPath, getProxyUrl } from "./server-proxy";
 import {
   push,
@@ -14,7 +20,9 @@ import { initABTesting } from "./ab-testing";
 const state: MatomoState = {
   isInitialPageview: true,
   previousUrl: "",
+  referrerUrl: "",
   matomoInitialized: false,
+  abTestsInitialized: false,
 };
 
 /**
@@ -53,7 +61,7 @@ export const trackAppRouter = (settings: InitSettings): void => {
   // Prefer the proxy *path* (relative URL) so we don't have to embed the current
   // domain anywhere — the browser will resolve it against the current origin.
   const proxyBaseUrl = useProxy ? (getProxyPath() ?? getProxyUrl()) : null;
-  const resolvedUrl = proxyBaseUrl ?? url;
+  const baseUrl = proxyBaseUrl ?? url;
 
   const resolvedJsTrackerFile =
     jsTrackerFile ??
@@ -68,7 +76,7 @@ export const trackAppRouter = (settings: InitSettings): void => {
       : undefined) ??
     "matomo.php";
 
-  if (!resolvedUrl) {
+  if (!baseUrl) {
     if (debug) {
       console.warn(
         "Matomo disabled, please provide `url` or configure the server-side proxy via withMatomoProxy().",
@@ -76,6 +84,8 @@ export const trackAppRouter = (settings: InitSettings): void => {
     }
     return;
   }
+
+  const resolvedUrl = baseUrl.replace(/\/+$/, "");
 
   window._paq = window._paq ?? [];
 
@@ -125,14 +135,8 @@ export const trackAppRouter = (settings: InitSettings): void => {
       onInitialization();
     }
 
-    // Auto-init A/B testing if abTests is provided
-    if (abTests && abTests.length > 0) {
-      initABTesting({
-        enabled: true,
-        pathname: pathname,
-        excludeUrlsPatterns,
-        tests: abTests,
-      });
+    if (isReferrerExcluded(excludeUrlsPatterns)) {
+      push(["setReferrerUrl", ""]);
     }
   }
 
@@ -143,20 +147,31 @@ export const trackAppRouter = (settings: InitSettings): void => {
     if (debug) {
       console.log(`matomo: exclude track ${currentUrl}`);
     }
+    state.isInitialPageview = false;
     state.previousUrl = currentUrl;
     return;
   }
 
+  const isSearch = isSearchRoute(currentUrl, searchRoutes);
+
+  // Clean URL if cleanUrl option is enabled, but keep query params for search routes
+  // to preserve search parameters for trackSiteSearch
+  const urlToTrack =
+    cleanUrl && !isSearch ? cleanUrlPath(currentUrl) : currentUrl;
+
+  // Register A/B tests on the first page that is not excluded. Their requests
+  // carry the current URL, so call this after `setCustomUrl`.
+  const registerABTests = (): void => {
+    if (state.abTestsInitialized || !abTests?.length) return;
+    state.abTestsInitialized = true;
+    initABTesting({ enabled: true, pathname, tests: abTests });
+  };
+
   // Helper function to track page or search
   const trackPageOrSearch = (): void => {
-    // Check if current route is a search route
-    const isSearchRoute = searchRoutes.some((route) =>
-      currentUrl.startsWith(route),
-    );
-
     push(["setDocumentTitle", document.title]);
 
-    if (isSearchRoute) {
+    if (isSearch) {
       // Extract search query from searchParams using configurable keyword
       const q = searchParams?.get(searchKeyword) || "";
       push(["trackSiteSearch", q]);
@@ -166,44 +181,21 @@ export const trackAppRouter = (settings: InitSettings): void => {
   };
 
   if (state.isInitialPageview) {
-    state.isInitialPageview = false;
-    state.previousUrl = currentUrl;
-
     // Apply cleanUrl on the initial pageview too, so a landing URL with query
-    // params / hash fragments isn't tracked "dirty". Search routes keep their
-    // params to preserve trackSiteSearch.
-    const isSearchRoute = searchRoutes.some((route) =>
-      currentUrl.startsWith(route),
-    );
-    if (cleanUrl && !isSearchRoute) {
-      push(["setCustomUrl", cleanUrlPath(currentUrl)]);
+    // params / hash fragments isn't tracked "dirty".
+    if (cleanUrl && !isSearch) {
+      push(["setCustomUrl", urlToTrack]);
     }
+    registerABTests();
 
     trackPageOrSearch();
   } else if (currentUrl !== state.previousUrl) {
-    // Check if current route is a search route
-    const isSearchRoute = searchRoutes.some((route) =>
-      currentUrl.startsWith(route),
-    );
-
-    // Clean URL if cleanUrl option is enabled, but keep query params for search routes
-    // to preserve search parameters for trackSiteSearch
-    const urlToTrack =
-      cleanUrl && !isSearchRoute ? cleanUrlPath(currentUrl) : currentUrl;
-
-    if (state.previousUrl) {
-      const isPreviousSearchRoute = searchRoutes.some((route) =>
-        state.previousUrl.startsWith(route),
-      );
-      push([
-        "setReferrerUrl",
-        cleanUrl && !isPreviousSearchRoute
-          ? cleanUrlPath(state.previousUrl)
-          : state.previousUrl,
-      ]);
+    if (state.referrerUrl) {
+      push(["setReferrerUrl", state.referrerUrl]);
     }
     push(["setCustomUrl", urlToTrack]);
     push(["deleteCustomVariables", "page"]);
+    registerABTests();
 
     if (onRouteChangeStart) {
       onRouteChangeStart(currentUrl);
@@ -218,7 +210,9 @@ export const trackAppRouter = (settings: InitSettings): void => {
         onRouteChangeComplete(currentUrl);
       }
     }, 0);
-
-    state.previousUrl = currentUrl;
   }
+
+  state.isInitialPageview = false;
+  state.previousUrl = currentUrl;
+  state.referrerUrl = urlToTrack;
 };

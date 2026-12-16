@@ -7,6 +7,8 @@
  * @module ab-testing
  */
 
+import { matchesAnyPattern } from "./utils";
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -116,7 +118,7 @@ export interface InitABTestingParams {
 export function initABTesting({
   enabled,
   pathname,
-  excludeUrlsPatterns,
+  excludeUrlsPatterns = [],
   tests,
 }: InitABTestingParams): void {
   if (!enabled) return;
@@ -127,7 +129,7 @@ export function initABTesting({
   if (!paq) return;
 
   // Check URL exclusions
-  if (!pathname || excludeUrlsPatterns?.some((p) => p.test(pathname))) {
+  if (!pathname || matchesAnyPattern(pathname, excludeUrlsPatterns)) {
     return;
   }
 

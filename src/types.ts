@@ -255,6 +255,10 @@ export type PushArgs =
 
 export interface MatomoState {
   isInitialPageview: boolean;
+  /** Last URL seen, excluded or not */
   previousUrl: string;
+  /** Last tracked URL, as sent to Matomo */
+  referrerUrl: string;
   matomoInitialized: boolean;
+  abTestsInitialized: boolean;
 }

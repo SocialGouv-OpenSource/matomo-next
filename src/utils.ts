@@ -4,7 +4,34 @@ import type { PushArgs } from "./types";
  * Check if a string matches any of the provided regex patterns
  */
 export const matchesAnyPattern = (str: string, patterns: RegExp[]): boolean => {
-  return patterns.some((pattern) => pattern.test(str));
+  // Unlike `test()`, `search()` ignores the state kept by `g` and `y` patterns.
+  return patterns.some((pattern) => str.search(pattern) !== -1);
+};
+
+/**
+ * Check if a URL belongs to a search route: the route itself or a sub-path
+ */
+export const isSearchRoute = (url: string, searchRoutes: string[]): boolean => {
+  return searchRoutes.some((route) => {
+    const base = route.replace(/\/+$/, "");
+    return (
+      url.startsWith(base) &&
+      ["", "/", "?", "#"].includes(url.charAt(base.length))
+    );
+  });
+};
+
+/**
+ * Check if the document was opened from an excluded page of the same site
+ */
+export const isReferrerExcluded = (patterns: RegExp[]): boolean => {
+  if (!document.referrer) return false;
+  const { origin, pathname, search } = new URL(document.referrer);
+  return (
+    origin === window.location.origin &&
+    (matchesAnyPattern(pathname, patterns) ||
+      matchesAnyPattern(`${pathname}${search}`, patterns))
+  );
 };
 
 /**
