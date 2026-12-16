@@ -325,4 +325,62 @@ describe("createMatomoProxyHandler", () => {
 
     fetchSpy.mockRestore();
   });
+
+  describe("upstream URL", () => {
+    // `path` is what Next.js hands over: segments already percent-decoded.
+    async function request(target: string, path: string[]) {
+      process.env.MATOMO_PROXY_TARGET = target;
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response("ok"));
+      const { GET } = createMatomoProxyHandler();
+
+      const response = await GET(new Request("http://localhost/api/mp/x"), {
+        params: { path },
+      });
+      const upstream = fetchSpy.mock.calls.map(([url]) => url);
+      fetchSpy.mockRestore();
+
+      return { status: response.status, upstream };
+    }
+
+    it.each([
+      [["/other.example", "a"], "/%2Fother.example/a"],
+      [["\\other.example", "a"], "/%5Cother.example/a"],
+      [["//other.example", "a"], "/%2F%2Fother.example/a"],
+      [["", "other.example", "a"], "//other.example/a"],
+      [["https://other.example", "a"], "/https%3A%2F%2Fother.example/a"],
+      [["\t/other.example", "a"], "/%09%2Fother.example/a"],
+      [["a?b#c", "d"], "/a%3Fb%23c/d"],
+      // Encoded twice by the caller: one level must remain
+      [["%2e%2e", "a"], "/%252e%252e/a"],
+      [["js", "container_x.js"], "/js/container_x.js"],
+      [["a..b", "...", ".x"], "/a..b/.../.x"],
+    ])("should send %j to the configured Matomo", async (path, expected) => {
+      expect(await request("https://matomo.example.com", path)).toEqual({
+        status: 200,
+        upstream: [`https://matomo.example.com${expected}`],
+      });
+      expect(await request("https://example.com/matomo/", path)).toEqual({
+        status: 200,
+        upstream: [`https://example.com/matomo${expected}`],
+      });
+    });
+
+    it.each([
+      [["..", "secret"]],
+      [["a", ".", "b"]],
+      [["../secret", "a"]],
+      [["..\\secret", "a"]],
+      [["a/../../secret", "b"]],
+      [["a\\..\\..\\secret", "b"]],
+      [["a", "b/.."]],
+      [["../secret.js"]],
+    ])("should refuse the dot segments of %j", async (path) => {
+      expect(await request("https://example.com/matomo", path)).toEqual({
+        status: 400,
+        upstream: [],
+      });
+    });
+  });
 });

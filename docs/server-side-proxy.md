@@ -74,7 +74,7 @@ Route handlers also work in a project that otherwise only has a `pages/` folder 
 
 Then call `trackPagesRouter` in `_app` without a `url`.
 
-If you copied a handler to `pages/api/mp/[...path].ts` from an earlier version of this page, replace it with this route: that handler did not translate the random file names, and it changed the body of the requests.
+If you copied a handler to `pages/api/mp/[...path].ts` from an earlier version of this page, replace it with this route: that handler did not translate the random file names, changed the body of the requests, and could be made to request another host.
 
 ## What is forwarded
 
@@ -178,7 +178,7 @@ Up to version 1.14, importing `createMatomoProxyHandler` from the package root m
 
 - The proxy path is **random** and **changes every build** — ad-blockers cannot maintain a static blocklist
 - The random names only make the proxy harder to list. They are visible in the browser, and do not protect access to it
-- The handler only proxies to the configured Matomo URL — it cannot be abused to proxy arbitrary destinations
+- The handler only sends requests to the origin of `matomoUrl`, under its path. The requested path cannot select another host, and `.` or `..` segments get a status of 400. Redirects answered by Matomo itself are followed
 - Consider adding rate limiting in production, in your Next.js middleware or on your hosting platform
 
 Source: [`src/server-proxy.ts`](https://github.com/SocialGouv-OpenSource/matomo-next/blob/master/src/server-proxy.ts).

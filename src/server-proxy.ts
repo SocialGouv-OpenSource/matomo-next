@@ -278,6 +278,35 @@ type RouteHandler = (
 ) => Promise<Response>;
 
 /**
+ * Next.js hands over percent-decoded segments, so a `..` may also hide inside
+ * a segment, next to a decoded `/` or `\`.
+ */
+function hasDotSegment(segments: string[]): boolean {
+  return segments
+    .flatMap((segment) => segment.split(/[/\\]/))
+    .some((part) => part === "." || part === "..");
+}
+
+/**
+ * Builds the URL to request on the Matomo instance, or returns `null` when it
+ * would leave that instance. Each segment is encoded: a decoded one such as
+ * `/other.example` would otherwise change the host.
+ */
+function buildUpstreamUrl(target: string, segments: string[]): URL | null {
+  // Matomo may be installed under a sub-path (e.g. https://example.com/matomo)
+  const { origin, pathname } = new URL(target);
+  const basePath = `${pathname.replace(/\/+$/, "")}/`;
+  const url = new URL(
+    origin + basePath + segments.map(encodeURIComponent).join("/"),
+  );
+
+  // Last line of defence, on the URL as it will really be requested
+  const staysInMatomo =
+    url.origin === origin && url.pathname.startsWith(basePath);
+  return staysInMatomo ? url : null;
+}
+
+/**
  * Creates Next.js App Router route handlers (GET & POST) that proxy
  * requests to your Matomo instance.
  *
@@ -341,12 +370,12 @@ export function createMatomoProxyHandler(): {
       return path;
     })();
 
-    // Matomo may be installed under a sub-path (e.g. https://example.com/matomo)
-    const basePath = new URL(target).pathname.replace(/\/+$/, "");
-    const targetUrl = new URL(
-      `${basePath}/${upstreamPathSegments.join("/")}`,
-      target,
-    );
+    const targetUrl = hasDotSegment(path)
+      ? null
+      : buildUpstreamUrl(target, upstreamPathSegments);
+    if (!targetUrl) {
+      return new Response("Invalid path", { status: 400 });
+    }
 
     // Forward query string parameters
     const requestUrl = new URL(request.url);
